@@ -1,5 +1,3 @@
-import '../core/hid/hid_usage.dart';
-
 /// A single physical key position on the virtual keyboard.
 ///
 /// [hidUsage] is the USB HID keyboard usage code for the **physical position**

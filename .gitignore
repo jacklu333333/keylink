@@ -53,4 +53,4 @@ ServiceDefinitions.json
 # Fuchsia
 .fuchsia/
 **/fq_auth/
-.fvm/
+.fvm/.flutter-plugins-dependencies

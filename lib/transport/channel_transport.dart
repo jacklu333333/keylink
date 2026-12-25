@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
@@ -63,7 +62,8 @@ class ChannelTransport implements HidTransport {
       _onEvent,
       onError: _onError,
     );
-    await _method.invokeMethod<void>(HidChannels.mConnect, <String>{'deviceId': deviceId});
+    await _method.invokeMethod<void>(
+        HidChannels.mConnect, <String, Object>{'deviceId': deviceId});
   }
 
   @override
@@ -96,7 +96,7 @@ class ChannelTransport implements HidTransport {
     if (event is Map) {
       final type = event['type'];
       if (type == 'state' && event['state'] is int) {
-        final values = ConnState.values;
+        const values = ConnState.values;
         final index = event['state'] as int;
         if (index >= 0 && index < values.length) {
           _states.add(values[index]);
