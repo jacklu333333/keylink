@@ -35,7 +35,8 @@ class _TrackpadSurfaceState extends State<TrackpadSurface> {
 
   void _sendMouse({int dx = 0, int dy = 0, int wheel = 0}) {
     unawaited(widget.transport.sendMouse(
-      MouseReportEncoder.encode(buttons: _buttons, dx: dx, dy: dy, wheel: wheel),
+      MouseReportEncoder.encode(
+          buttons: _buttons, dx: dx, dy: dy, wheel: wheel),
     ));
   }
 
@@ -62,7 +63,9 @@ class _TrackpadSurfaceState extends State<TrackpadSurface> {
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest
+          color: Theme.of(context)
+              .colorScheme
+              .surfaceContainerHighest
               .withValues(alpha: 0.25),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(

@@ -47,8 +47,7 @@ class FakeTransport implements HidTransport {
   }
 
   @override
-  Future<bool> sendKeyboard(Uint8List report) =>
-      _record('keyboard', report);
+  Future<bool> sendKeyboard(Uint8List report) => _record('keyboard', report);
 
   @override
   Future<bool> sendMouse(Uint8List report) => _record('mouse', report);

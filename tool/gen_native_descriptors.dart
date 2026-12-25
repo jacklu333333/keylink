@@ -24,7 +24,8 @@ void _writeKotlin(List<int> bytes) {
     ..writeln('// Regenerate with: dart run tool/gen_native_descriptors.dart')
     ..writeln('package tw.keylink.app')
     ..writeln()
-    ..writeln('/** HID report descriptor: keyboard(1) + mouse(2) + consumer(3) + LED output(4). */')
+    ..writeln(
+        '/** HID report descriptor: keyboard(1) + mouse(2) + consumer(3) + LED output(4). */')
     ..writeln('object HidDescriptor {')
     ..write('    @JvmField val BYTES: ByteArray = byteArrayOf(');
 
@@ -57,7 +58,8 @@ void _writeSwift(List<int> bytes) {
     ..writeln('// Regenerate with: dart run tool/gen_native_descriptors.dart')
     ..writeln('import Foundation')
     ..writeln()
-    ..writeln('/// HID report descriptor: keyboard(1) + mouse(2) + consumer(3) + LED output(4).')
+    ..writeln(
+        '/// HID report descriptor: keyboard(1) + mouse(2) + consumer(3) + LED output(4).')
     ..writeln('enum HidDescriptor {')
     ..write('    static let bytes: [UInt8] = [');
 

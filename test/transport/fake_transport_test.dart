@@ -42,7 +42,11 @@ void main() {
       // Stream events are delivered asynchronously; flush the microtask queue.
       await pumpEventQueue();
       await sub.cancel();
-      expect(seen, <ConnState>[ConnState.connecting, ConnState.connected, ConnState.disconnected]);
+      expect(seen, <ConnState>[
+        ConnState.connecting,
+        ConnState.connected,
+        ConnState.disconnected
+      ]);
     });
 
     test('failSends makes sends return false and records nothing', () async {

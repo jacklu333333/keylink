@@ -6,7 +6,8 @@ import 'theme_tokens.dart';
 /// Android 原廠設定的審美，不要冷冰冰").
 ///
 /// Presets are data, not code: each one is a [ThemeTokens] instance that the
-/// user can further edit in the theme editor.
+/// user can further edit in the theme editor. Haptics preferences live in
+/// [SettingsRepository], not in themes — appearance and behavior are separate.
 class ThemePresets {
   const ThemePresets._();
 
@@ -25,8 +26,6 @@ class ThemePresets {
         gradientEnd: Color(0xFFE5E5EA),
         animMs: 80,
         pressScale: 0.92,
-        hapticEnabled: true,
-        hapticIntensity: 0.4,
       );
 
   /// Material You-style: dark surface with tonal elevation, M3 rounded keys —
@@ -44,8 +43,6 @@ class ThemePresets {
         gradientEnd: Color(0xFF211F26),
         animMs: 100,
         pressScale: 0.94,
-        hapticEnabled: true,
-        hapticIntensity: 0.6,
       );
 
   /// Neutral starting point for user-created custom themes.
@@ -62,11 +59,9 @@ class ThemePresets {
         gradientEnd: Color(0xFF0A0D10),
         animMs: 90,
         pressScale: 0.93,
-        hapticEnabled: true,
-        hapticIntensity: 0.5,
       );
 
-  /// All presets, keyed by name (used by the settings UI).
+  /// All presets, keyed by stable id (used by the settings UI).
   static Map<String, ThemeTokens> all() => <String, ThemeTokens>{
         'ios': iosStyle(),
         'materialYou': materialYou(),

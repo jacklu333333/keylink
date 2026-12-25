@@ -42,7 +42,8 @@ class ConsumerReportEncoder {
       case 0x70: // Brightness decrement
         return 7;
       default:
-        throw ArgumentError.value(usage, 'usage', 'not declared in report descriptor');
+        throw ArgumentError.value(
+            usage, 'usage', 'not declared in report descriptor');
     }
   }
 

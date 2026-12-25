@@ -55,8 +55,8 @@ void main() {
       (tester) async {
     final fake = await pumpKeyboard(tester);
     // Press and hold left shift.
-    final gesture =
-        await tester.startGesture(tester.getCenter(find.byKey(const ValueKey<String>('lShift'))));
+    final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey<String>('lShift'))));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey<String>('a')));
     await tester.pump();
@@ -91,7 +91,8 @@ void main() {
     // Phone-mode keys are keyed 'L:<id>' / 'R:<id>' — the zhuyin 'q' position
     // shows the ㄆ label but sends the q usage.
     expect(find.byKey(const ValueKey<String>('L:q')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('R:q')), findsNothing); // q is in the left half
+    expect(find.byKey(const ValueKey<String>('R:q')),
+        findsNothing); // q is in the left half
     await tester.tap(find.byKey(const ValueKey<String>('L:q')));
     await tester.pump();
     final reports = keyboardReports(fake);

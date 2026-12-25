@@ -55,8 +55,6 @@ class _KeyboardViewState extends State<KeyboardView> {
   /// Held modifier HID usages (0xE0-0xE7 range).
   final Set<int> _heldModifiers = <int>{};
 
-  static const double _phoneRowHeight = 46;
-  static const double _tabletRowHeight = 56;
   static const double _phoneTrackpadWidth = 76;
 
   void _handleCap(KeyCap cap, {required bool down}) {
@@ -94,12 +92,10 @@ class _KeyboardViewState extends State<KeyboardView> {
   @override
   Widget build(BuildContext context) {
     final tokens = widget.tokens;
-    final rowHeight = widget.mode == KeyboardMode.tablet
-        ? _tabletRowHeight
-        : _phoneRowHeight;
 
-    Widget keyRow(List<KeyCap> caps) => SizedBox(
-          height: rowHeight,
+    // Each row expands to fill the available space equally, so the view never
+    // overflows on small surfaces (tests, split-screen, foldables).
+    Widget keyRow(List<KeyCap> caps) => Expanded(
           child: Row(
             children: <Widget>[
               for (final cap in caps)
@@ -130,9 +126,9 @@ class _KeyboardViewState extends State<KeyboardView> {
     // Phone: left keys | trackpad strip | right keys.
     return Row(
       children: <Widget>[
-        Expanded(child: _halvesColumn(widget.layout.rows, isLeft: true, rowHeight: rowHeight)),
+        Expanded(child: _halvesColumn(widget.layout.rows, isLeft: true)),
         SizedBox(width: _phoneTrackpadWidth, child: widget.trackpad),
-        Expanded(child: _halvesColumn(widget.layout.rows, isLeft: false, rowHeight: rowHeight)),
+        Expanded(child: _halvesColumn(widget.layout.rows, isLeft: false)),
       ],
     );
   }
@@ -140,19 +136,18 @@ class _KeyboardViewState extends State<KeyboardView> {
   Widget _halvesColumn(
     List<List<KeyCap>> rows, {
     required bool isLeft,
-    required double rowHeight,
   }) {
     return Column(
       children: <Widget>[
         for (final row in rows)
-          SizedBox(
-            height: rowHeight,
+          Expanded(
             child: Row(
               children: <Widget>[
                 for (final cap in _halfOf(row, isLeft))
                   Expanded(
                     child: KeyWidget(
-                      key: ValueKey<String>(isLeft ? 'L:${cap.id}' : 'R:${cap.id}'),
+                      key: ValueKey<String>(
+                          isLeft ? 'L:${cap.id}' : 'R:${cap.id}'),
                       cap: cap,
                       tokens: widget.tokens,
                       active: _heldModifiers.contains(cap.hidUsage),

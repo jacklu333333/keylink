@@ -38,7 +38,8 @@ class KeyboardReportEncoder {
   /// 6KRO overflow: when more than [maxKeys] unique keycodes are pressed, the
   /// first keycode slot is replaced by [HidUsage.errorRollOver] and the
   /// remaining keycodes pack into slots 2..6.
-  static Uint8List encode({required Set<int> modifiers, required List<int> keycodes}) {
+  static Uint8List encode(
+      {required Set<int> modifiers, required List<int> keycodes}) {
     final report = Uint8List(reportLength);
     report[0] = modifierByte(modifiers);
 

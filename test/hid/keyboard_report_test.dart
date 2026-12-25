@@ -74,14 +74,20 @@ void main() {
     });
 
     test('clamps large positive and negative deltas to +/-127', () {
-      expect(MouseReportEncoder.encode(buttons: 0, dx: 999, dy: 0, wheel: 0)[1], 127);
-      expect(MouseReportEncoder.encode(buttons: 0, dx: -999, dy: 0, wheel: 0)[1], 0x81); // -127 as uint8
-      expect(MouseReportEncoder.encode(buttons: 0, dx: 0, dy: -1000, wheel: 0)[2], 0x81);
+      expect(MouseReportEncoder.encode(buttons: 0, dx: 999, dy: 0, wheel: 0)[1],
+          127);
+      expect(
+          MouseReportEncoder.encode(buttons: 0, dx: -999, dy: 0, wheel: 0)[1],
+          0x81); // -127 as uint8
+      expect(
+          MouseReportEncoder.encode(buttons: 0, dx: 0, dy: -1000, wheel: 0)[2],
+          0x81);
     });
 
     test('all buttons combine into the buttons byte', () {
       final report = MouseReportEncoder.encode(
-        buttons: HidUsage.mouseLeft | HidUsage.mouseRight | HidUsage.mouseMiddle,
+        buttons:
+            HidUsage.mouseLeft | HidUsage.mouseRight | HidUsage.mouseMiddle,
         dx: 0,
         dy: 0,
         wheel: 0,

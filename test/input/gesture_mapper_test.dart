@@ -50,7 +50,8 @@ void main() {
       const config = <SwipeDirection, List<int>>{
         SwipeDirection.right: [0xE3, 0x4F], // Win+Right
       };
-      expect(mapper.swipeKeycodes(SwipeDirection.right, config), <int>[0xE3, 0x4F]);
+      expect(mapper.swipeKeycodes(SwipeDirection.right, config),
+          <int>[0xE3, 0x4F]);
       expect(mapper.swipeKeycodes(SwipeDirection.left, config), isNull);
     });
   });

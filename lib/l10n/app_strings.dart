@@ -15,14 +15,11 @@ class AppStrings {
     'app.title': 'KeyLink',
     'app.tagline': '把舊手機變成藍牙鍵盤與觸控板',
     'unsupported.title': '不支援藍牙 HID 鍵盤模式',
-    'unsupported.hardware':
-        '這台裝置的系統或 ROM 移除了「藍牙 HID 裝置」功能，無法作為藍牙鍵盤。'
+    'unsupported.hardware': '這台裝置的系統或 ROM 移除了「藍牙 HID 裝置」功能，無法作為藍牙鍵盤。'
         '常見於部分 OnePlus、Nokia、Sony 機型。可以換一句話：這台裝置不適合當鍵盤，'
         '但仍可以用 KeyLink 的其他功能。',
-    'unsupported.permission':
-        'KeyLink 需要藍牙權限才能作為鍵盤。請到系統設定允許藍牙後重試。',
-    'unsupported.iosOld':
-        'iOS 藍牙鍵盤模式需要 iOS 15 或更新版本。請更新系統後重試。',
+    'unsupported.permission': 'KeyLink 需要藍牙權限才能作為鍵盤。請到系統設定允許藍牙後重試。',
+    'unsupported.iosOld': 'iOS 藍牙鍵盤模式需要 iOS 15 或更新版本。請更新系統後重試。',
     'unsupported.retry': '重試',
     'unsupported.close': '關閉',
     'home.status.disconnected': '未連線',
@@ -54,6 +51,7 @@ class AppStrings {
     'settings.mode': '版面模式',
     'settings.mode.phone': '手機分割版面',
     'settings.mode.tablet': '平板全尺寸版面',
+    'settings.mode.auto': '自動（依螢幕寬度）',
     'theme.preset.ios': 'iOS 風格',
     'theme.preset.materialYou': 'Material You 風格',
     'theme.preset.custom': '自訂',
@@ -68,14 +66,14 @@ class AppStrings {
     'unsupported.title': 'Bluetooth HID keyboard mode not supported',
     'unsupported.hardware':
         'This device\'s system or ROM has removed the Bluetooth HID device '
-        'profile, so it cannot act as a Bluetooth keyboard. This is common on '
-        'some OnePlus, Nokia, and Sony models.',
+            'profile, so it cannot act as a Bluetooth keyboard. This is common on '
+            'some OnePlus, Nokia, and Sony models.',
     'unsupported.permission':
         'KeyLink needs Bluetooth permission to act as a keyboard. Please allow '
-        'Bluetooth in system settings and retry.',
+            'Bluetooth in system settings and retry.',
     'unsupported.iosOld':
         'iOS Bluetooth keyboard mode requires iOS 15 or later. Please update '
-        'your system and retry.',
+            'your system and retry.',
     'unsupported.retry': 'Retry',
     'unsupported.close': 'Close',
     'home.status.disconnected': 'Disconnected',
@@ -91,7 +89,8 @@ class AppStrings {
     'home.makeDiscoverable': 'Make discoverable',
     'home.pairedHosts': 'Paired devices',
     'home.noHosts': 'No paired devices found',
-    'home.pairHint': 'Pair "KeyLink" in the target device\'s Bluetooth settings',
+    'home.pairHint':
+        'Pair "KeyLink" in the target device\'s Bluetooth settings',
     'home.refresh': 'Refresh',
     'layout.qwertyEn': 'English QWERTY',
     'layout.azertyFr': 'French AZERTY',
@@ -107,6 +106,7 @@ class AppStrings {
     'settings.mode': 'Form factor',
     'settings.mode.phone': 'Phone split layout',
     'settings.mode.tablet': 'Tablet full-size layout',
+    'settings.mode.auto': 'Auto (by screen width)',
     'theme.preset.ios': 'iOS style',
     'theme.preset.materialYou': 'Material You style',
     'theme.preset.custom': 'Custom',

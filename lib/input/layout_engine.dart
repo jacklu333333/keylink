@@ -23,16 +23,19 @@ class LayoutEngine {
   Uint8List press(String keyId, {Set<int> modifiers = _noModifiers}) {
     final cap = layout.cap(keyId);
     if (cap == null) {
-      throw ArgumentError.value(keyId, 'keyId', 'unknown key in layout ${layout.id}');
+      throw ArgumentError.value(
+          keyId, 'keyId', 'unknown key in layout ${layout.id}');
     }
     if (cap.isModifier) {
       final mods = <int>{...modifiers, cap.hidUsage};
-      return KeyboardReportEncoder.encode(modifiers: mods, keycodes: const <int>[]);
+      return KeyboardReportEncoder.encode(
+          modifiers: mods, keycodes: const <int>[]);
     }
-    return KeyboardReportEncoder.encode(modifiers: modifiers, keycodes: <int>[cap.hidUsage]);
+    return KeyboardReportEncoder.encode(
+        modifiers: modifiers, keycodes: <int>[cap.hidUsage]);
   }
 
   /// Encodes the all-zero "everything released" report.
-  Uint8List releaseAll() =>
-      KeyboardReportEncoder.encode(modifiers: const <int>{}, keycodes: const <int>[]);
+  Uint8List releaseAll() => KeyboardReportEncoder.encode(
+      modifiers: const <int>{}, keycodes: const <int>[]);
 }

@@ -50,7 +50,9 @@ class ChannelTransport implements HidTransport {
       // Desktop/test platform without the native module.
       return CapabilityStatus.unknown;
     } on PlatformException catch (e) {
-      if (e.code == 'permission_denied') return CapabilityStatus.permissionDenied;
+      if (e.code == 'permission_denied') {
+        return CapabilityStatus.permissionDenied;
+      }
       if (e.code == 'unsupported') return CapabilityStatus.unsupportedHardware;
       return CapabilityStatus.unknown;
     }
@@ -59,9 +61,9 @@ class ChannelTransport implements HidTransport {
   @override
   Future<void> connect(String deviceId) async {
     _stateSub ??= _event.receiveBroadcastStream().listen(
-      _onEvent,
-      onError: _onError,
-    );
+          _onEvent,
+          onError: _onError,
+        );
     await _method.invokeMethod<void>(
         HidChannels.mConnect, <String, Object>{'deviceId': deviceId});
   }

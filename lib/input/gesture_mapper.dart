@@ -50,7 +50,8 @@ class GestureMapper {
   }
 
   /// Looks up the keycode combo configured for a swipe direction.
-  List<int>? swipeKeycodes(SwipeDirection dir, Map<SwipeDirection, List<int>> config) =>
+  List<int>? swipeKeycodes(
+          SwipeDirection dir, Map<SwipeDirection, List<int>> config) =>
       config[dir];
 
   /// Clears accumulated scroll remainder (call on gesture end).

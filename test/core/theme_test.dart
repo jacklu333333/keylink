@@ -15,12 +15,10 @@ void main() {
         expect(restored.keySpacing, preset.keySpacing);
         expect(restored.animMs, preset.animMs);
         expect(restored.pressScale, preset.pressScale);
-        expect(restored.hapticEnabled, preset.hapticEnabled);
-        expect(restored.hapticIntensity, preset.hapticIntensity);
         expect(restored.backgroundStyle, preset.backgroundStyle);
         expect(restored.background.toARGB32(), preset.background.toARGB32());
-        expect(restored.keyBackground.toARGB32(),
-            preset.keyBackground.toARGB32());
+        expect(
+            restored.keyBackground.toARGB32(), preset.keyBackground.toARGB32());
       }
     });
   });
@@ -31,17 +29,19 @@ void main() {
     test('malformed JSON throws ThemeValidationFailure, never crashes', () {
       expect(() => store.importJson('{not json'),
           throwsA(isA<ThemeValidationFailure>()));
-      expect(() => store.importJson('[]'),
-          throwsA(isA<ThemeValidationFailure>()));
-      expect(() => store.importJson(''), throwsA(isA<ThemeValidationFailure>()));
+      expect(
+          () => store.importJson('[]'), throwsA(isA<ThemeValidationFailure>()));
+      expect(
+          () => store.importJson(''), throwsA(isA<ThemeValidationFailure>()));
     });
 
     test('wrong-typed fields are rejected', () {
       final good = store.importJson(store.exportJson(ThemePresets.iosStyle()));
       expect(good.name, 'iOS');
       expect(
-        () => store.importJson(
-            store.exportJson(ThemePresets.iosStyle()).replaceFirst('"iOS"', '42')),
+        () => store.importJson(store
+            .exportJson(ThemePresets.iosStyle())
+            .replaceFirst('"iOS"', '42')),
         throwsA(isA<ThemeValidationFailure>()),
       );
     });
@@ -51,13 +51,14 @@ void main() {
       final json = store.exportJson(tokens);
       // keyRadius out of [0, 40]
       expect(
-        () => store.importJson(json.replaceFirst('"keyRadius": 8', '"keyRadius": 99')),
+        () => store
+            .importJson(json.replaceFirst('"keyRadius": 8', '"keyRadius": 99')),
         throwsA(isA<ThemeValidationFailure>()),
       );
-      // hapticIntensity out of [0, 1]
+      // animMs out of [0, 1000]
       expect(
-        () => store.importJson(
-            json.replaceFirst('"hapticIntensity": 0.4', '"hapticIntensity": 5')),
+        () => store
+            .importJson(json.replaceFirst('"animMs": 80', '"animMs": 5000')),
         throwsA(isA<ThemeValidationFailure>()),
       );
     });
@@ -98,7 +99,7 @@ void main() {
       final ios = ThemePresets.iosStyle();
       expect(ios.backgroundStyle, BackgroundStyle.blur);
       expect(ios.keyRadius, greaterThanOrEqualTo(5));
-      expect(ios.hapticEnabled, isTrue);
+      expect(ios.name, 'iOS');
     });
 
     test('Material You preset is dark with M3 rounding', () {

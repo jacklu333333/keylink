@@ -7,14 +7,16 @@ void main() {
   group('BuiltinLayouts', () {
     test('exposes all six built-in layouts', () {
       final layouts = BuiltinLayouts.all();
-      expect(layouts.keys, containsAll(<String>[
-        'qwerty_en',
-        'azerty_fr',
-        'qwertz_de',
-        'qwerty_es',
-        'zhuyin',
-        'changjie',
-      ]));
+      expect(
+          layouts.keys,
+          containsAll(<String>[
+            'qwerty_en',
+            'azerty_fr',
+            'qwertz_de',
+            'qwerty_es',
+            'zhuyin',
+            'changjie',
+          ]));
     });
 
     test('every layout has unique key ids and non-empty rows', () {

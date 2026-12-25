@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/haptics/haptics_coordinator.dart';
+import '../../core/settings/settings_repository.dart';
+import '../../core/settings/theme_presets.dart';
+import '../../core/settings/theme_tokens.dart';
 import '../../input/layouts/builtin_layouts.dart';
 import '../../l10n/app_strings.dart';
 import '../../transport/hid_transport.dart';
@@ -10,37 +15,79 @@ import '../scopes.dart';
 import '../trackpad/trackpad_surface.dart';
 
 /// Main screen once the device is confirmed capable of acting as a
-/// Bluetooth HID device: status, layout/mode pickers, pairing UI, and the
-/// keyboard + trackpad surface (spec G2).
+/// Bluetooth HID device: status, layout/theme/haptics/mode controls, pairing
+/// UI, and the keyboard + trackpad surface (spec G2/G5/G6).
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.transport,
     required this.connState,
+    required this.settings,
+    required this.onThemeSelected,
   });
 
   final HidTransport transport;
   final ConnState connState;
+  final SettingsRepository settings;
+  final ValueChanged<ThemeTokens> onThemeSelected;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String _layoutId = 'qwerty_en';
-  KeyboardMode? _modeOverride;
   int _refreshNonce = 0;
+
+  KeyboardMode _resolveMode(double width) {
+    switch (widget.settings.modeOverride) {
+      case 'phone':
+        return KeyboardMode.phone;
+      case 'tablet':
+        return KeyboardMode.tablet;
+      default:
+        return width >= 600 ? KeyboardMode.tablet : KeyboardMode.phone;
+    }
+  }
+
+  void _cycleMode() {
+    final next = switch (widget.settings.modeOverride) {
+      null => 'phone',
+      'phone' => 'tablet',
+      _ => null, // back to auto-detect
+    };
+    unawaited(widget.settings.setModeOverride(next));
+    setState(() {});
+  }
+
+  void _selectLayout(String id) {
+    unawaited(widget.settings.setLayoutId(id));
+    setState(() {});
+  }
+
+  void _setHaptics(bool enabled) {
+    unawaited(widget.settings.setHapticsEnabled(enabled));
+    setState(() {});
+  }
+
+  void _setIntensity(double value) {
+    unawaited(widget.settings.setHapticIntensity(value));
+    setState(() {});
+  }
+
+  String _validLayoutId() {
+    final id = widget.settings.layoutId;
+    return BuiltinLayouts.all().containsKey(id) ? id : 'qwerty_en';
+  }
 
   @override
   Widget build(BuildContext context) {
     final scope = ThemeScope.of(context);
     final tokens = scope.tokens;
     final strings = scope.strings;
-    final haptics = HapticsCoordinator(enabled: tokens.hapticEnabled);
-    final layout = BuiltinLayouts.all()[_layoutId]!;
+    final haptics = HapticsCoordinator(enabled: widget.settings.hapticsEnabled);
+    final layout = BuiltinLayouts.all()[_validLayoutId()]!;
     final width = MediaQuery.sizeOf(context).width;
-    final mode = _modeOverride ??
-        (width >= 600 ? KeyboardMode.tablet : KeyboardMode.phone);
+    final mode = _resolveMode(width);
 
     return Scaffold(
       backgroundColor: tokens.background,
@@ -48,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           children: <Widget>[
             _statusBar(strings),
-            _controls(strings, mode),
+            _controls(strings, tokens, mode),
             Expanded(
               child: KeyboardView(
                 layout: layout,
@@ -104,7 +151,12 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _controls(AppStrings strings, KeyboardMode mode) {
+  Widget _controls(AppStrings strings, ThemeTokens tokens, KeyboardMode mode) {
+    final modeLabel = switch (widget.settings.modeOverride) {
+      'phone' => strings.t('settings.mode.phone'),
+      'tablet' => strings.t('settings.mode.tablet'),
+      _ => strings.t('settings.mode.auto'),
+    };
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Wrap(
@@ -113,7 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
           DropdownButton<String>(
-            value: _layoutId,
+            value: _validLayoutId(),
             items: <String>[
               'qwerty_en',
               'azerty_fr',
@@ -128,20 +180,39 @@ class _HomeScreenState extends State<HomeScreen> {
                     ))
                 .toList(),
             onChanged: (id) {
-              if (id != null) setState(() => _layoutId = id);
+              if (id != null) _selectLayout(id);
             },
           ),
           TextButton.icon(
-            onPressed: () => setState(() {
-              _modeOverride = mode == KeyboardMode.phone
-                  ? KeyboardMode.tablet
-                  : KeyboardMode.phone;
-            }),
-            icon: Icon(mode == KeyboardMode.phone ? Icons.tablet : Icons.smartphone),
-            label: Text(mode == KeyboardMode.phone
-                ? strings.t('settings.mode.tablet')
-                : strings.t('settings.mode.phone')),
+            onPressed: _cycleMode,
+            icon: Icon(
+                mode == KeyboardMode.phone ? Icons.smartphone : Icons.tablet),
+            label: Text(modeLabel),
           ),
+          for (final entry in ThemePresets.all().entries)
+            ChoiceChip(
+              label: Text(strings.t('theme.preset.${entry.key}')),
+              selected: widget.settings.theme.name == entry.value.name,
+              onSelected: (_) => widget.onThemeSelected(entry.value),
+            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(strings.t('settings.haptics')),
+              Switch(
+                  value: widget.settings.hapticsEnabled,
+                  onChanged: _setHaptics),
+            ],
+          ),
+          if (widget.settings.hapticsEnabled)
+            SizedBox(
+              width: 140,
+              child: Slider(
+                value: widget.settings.hapticIntensity.clamp(0.0, 1.0),
+                label: strings.t('settings.hapticIntensity'),
+                onChanged: _setIntensity,
+              ),
+            ),
           ..._pairingControls(strings),
         ],
       ),

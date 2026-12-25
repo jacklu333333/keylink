@@ -35,8 +35,6 @@ class ThemeTokens {
     required this.gradientEnd,
     required this.animMs,
     required this.pressScale,
-    required this.hapticEnabled,
-    required this.hapticIntensity,
   });
 
   /// Human-readable theme name (not translated; user-visible in settings).
@@ -69,13 +67,6 @@ class ThemeTokens {
   /// Key scale factor while pressed (0.8 = shrinks to 80%).
   final double pressScale;
 
-  // --- Haptics ---
-  final bool hapticEnabled;
-
-  /// 0.0 (off) … 1.0 (maximum) — scales platform haptic strength where the
-  /// platform supports it; Android vibration intensity is set directly.
-  final double hapticIntensity;
-
   /// Parses a '#RRGGBB' or '#RRGGBBAA' string; throws [ThemeValidationFailure]
   /// on malformed input.
   static Color parseColor(String value) {
@@ -93,7 +84,8 @@ class ThemeTokens {
   static String encodeColor(Color color) {
     final argb = color.toARGB32();
     if (((argb >> 24) & 0xFF) == 0xFF) {
-      return '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}'.toUpperCase();
+      return '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}'
+          .toUpperCase();
     }
     return '#${argb.toRadixString(16).padLeft(8, '0')}'.toUpperCase();
   }
@@ -135,8 +127,6 @@ class ThemeTokens {
         'gradientEnd': encodeColor(gradientEnd),
         'animMs': animMs,
         'pressScale': pressScale,
-        'hapticEnabled': hapticEnabled,
-        'hapticIntensity': hapticIntensity,
       };
 
   /// Validates and builds tokens from decoded JSON. Throws
@@ -170,10 +160,6 @@ class ThemeTokens {
     if (name is! String || name.isEmpty) {
       throw const ThemeValidationFailure('name must be a non-empty String');
     }
-    final hapticEnabled = json['hapticEnabled'];
-    if (hapticEnabled is! bool) {
-      throw const ThemeValidationFailure('hapticEnabled must be a bool');
-    }
 
     return ThemeTokens(
       name: name,
@@ -188,8 +174,6 @@ class ThemeTokens {
       gradientEnd: parseColor(color('gradientEnd')),
       animMs: integer('animMs', 0, 1000),
       pressScale: number('pressScale', 0.5, 1.0),
-      hapticEnabled: hapticEnabled,
-      hapticIntensity: number('hapticIntensity', 0, 1),
     );
   }
 }

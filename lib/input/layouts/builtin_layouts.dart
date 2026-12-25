@@ -191,7 +191,8 @@ class BuiltinLayouts {
       // Function row.
       <KeyCap>[
         cap('esc', 'Esc', HidUsage.escape),
-        for (var i = 0; i < 12; i++) cap('f${i + 1}', 'F${i + 1}', HidUsage.f1 + i),
+        for (var i = 0; i < 12; i++)
+          cap('f${i + 1}', 'F${i + 1}', HidUsage.f1 + i),
       ],
       // Number row.
       <KeyCap>[

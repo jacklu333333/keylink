@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import 'core/settings/settings_repository.dart';
 import 'core/settings/theme_presets.dart';
 import 'core/settings/theme_tokens.dart';
 import 'l10n/app_strings.dart';
@@ -16,11 +19,13 @@ import 'ui/unsupported/unsupported_screen.dart';
 /// - unsupportedHardware / permissionDenied → [UnsupportedScreen] with the
 ///   reason and guidance — never a crash or blank screen (goal G7).
 ///
-/// [transport] is injectable for tests; production uses [ChannelTransport].
+/// [transport] and [settings] are injectable for tests; production uses
+/// [ChannelTransport] + [PrefsSettingsRepository].
 class KeyLinkApp extends StatefulWidget {
-  const KeyLinkApp({super.key, this.transport});
+  const KeyLinkApp({super.key, this.transport, this.settings});
 
   final HidTransport? transport;
+  final SettingsRepository? settings;
 
   @override
   State<KeyLinkApp> createState() => _KeyLinkAppState();
@@ -28,10 +33,12 @@ class KeyLinkApp extends StatefulWidget {
 
 class _KeyLinkAppState extends State<KeyLinkApp> {
   late final HidTransport _transport = widget.transport ?? ChannelTransport();
+  late final SettingsRepository _settings =
+      widget.settings ?? InMemorySettingsRepository();
 
   CapabilityStatus _capability = CapabilityStatus.unknown;
   ConnState _connState = ConnState.disconnected;
-  final ThemeTokens _tokens = ThemePresets.iosStyle();
+  ThemeTokens _tokens = ThemePresets.iosStyle();
   AppStrings _strings = const AppStrings('en');
 
   @override
@@ -40,6 +47,7 @@ class _KeyLinkAppState extends State<KeyLinkApp> {
     _strings = AppStrings(
       WidgetsBinding.instance.platformDispatcher.locale.languageCode,
     );
+    _tokens = _settings.theme;
     _boot();
   }
 
@@ -55,6 +63,11 @@ class _KeyLinkAppState extends State<KeyLinkApp> {
   void _onConnState(ConnState state) {
     if (!mounted) return;
     setState(() => _connState = state);
+  }
+
+  void _selectTheme(ThemeTokens tokens) {
+    unawaited(_settings.setTheme(tokens));
+    setState(() => _tokens = tokens);
   }
 
   @override
@@ -82,6 +95,8 @@ class _KeyLinkAppState extends State<KeyLinkApp> {
                 return HomeScreen(
                   transport: _transport,
                   connState: _connState,
+                  settings: _settings,
+                  onThemeSelected: _selectTheme,
                 );
               case CapabilityStatus.permissionDenied:
                 return UnsupportedScreen(
