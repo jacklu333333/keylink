@@ -1,0 +1,56 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.idea
+
+# Flutter/Dart/Pub related
+**/doc_api/
+.dart_tool/
+.pub-cache/
+.pub/
+build/
+debug_profile/
+pubspec.lock
+flutter_*.png
+linked_*.ds
+unlinked.ds
+unlinked_spec.ds
+
+# Android
+gradle-wrapper.jar
+/.gradle/
+capture/
+externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+key.properties
+**/android/local.properties
+
+# iOS
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/ephemeral/
+**/ios/Flutter/flutter_export_environment.sh
+ServiceDefinitions.json
+
+# Fuchsia
+.fuchsia/
+**/fq_auth/
+.fvm/

@@ -1,0 +1,26 @@
+name: keylink
+description: >-
+  KeyLink turns an old Android phone or iPhone into a Bluetooth keyboard and
+  trackpad for any device with built-in Bluetooth HID support. No software
+  required on the target.
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ^3.4.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  shared_preferences: ^2.3.0
+  intl: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
