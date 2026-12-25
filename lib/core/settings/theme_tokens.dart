@@ -85,14 +85,14 @@ class ThemeTokens {
     }
     final parsed = int.tryParse(hex, radix: 16);
     if (parsed == null) {
-      throw ThemeValidationFailure('invalid color "$value"');
+      throw const ThemeValidationFailure('invalid color');
     }
-    return Color(parsed.length == 6 ? (0xFF000000 | parsed) : parsed);
+    return Color(hex.length == 6 ? (0xFF000000 | parsed) : parsed);
   }
 
   static String encodeColor(Color color) {
     final argb = color.toARGB32();
-    if (color.alpha == 0xFF) {
+    if (((argb >> 24) & 0xFF) == 0xFF) {
       return '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}'.toUpperCase();
     }
     return '#${argb.toRadixString(16).padLeft(8, '0')}'.toUpperCase();
@@ -168,11 +168,11 @@ class ThemeTokens {
 
     final name = json['name'];
     if (name is! String || name.isEmpty) {
-      throw ThemeValidationFailure('name must be a non-empty String');
+      throw const ThemeValidationFailure('name must be a non-empty String');
     }
     final hapticEnabled = json['hapticEnabled'];
     if (hapticEnabled is! bool) {
-      throw ThemeValidationFailure('hapticEnabled must be a bool');
+      throw const ThemeValidationFailure('hapticEnabled must be a bool');
     }
 
     return ThemeTokens(
