@@ -61,6 +61,10 @@ abstract class HidTransport {
   /// advertising, which is inherently discoverable).
   Future<bool> makeDiscoverable();
 
+  /// Asks the platform for Bluetooth permission (Android 12+ runtime
+  /// permission). No-op where permission is install-time or not applicable.
+  Future<bool> requestPermission();
+
   /// Releases platform resources.
   Future<void> dispose();
 }
@@ -90,4 +94,7 @@ class HidChannels {
   static const String mSendKeyboard = 'sendKeyboard';
   static const String mSendMouse = 'sendMouse';
   static const String mSendConsumer = 'sendConsumer';
+  static const String mRequestPermission = 'requestPermission';
+  static const String mPairedDevices = 'pairedDevices';
+  static const String mMakeDiscoverable = 'makeDiscoverable';
 }

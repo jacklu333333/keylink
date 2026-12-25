@@ -83,6 +83,44 @@ class ChannelTransport implements HidTransport {
   Future<bool> sendConsumer(Uint8List report) =>
       _send(HidChannels.mSendConsumer, report);
 
+  @override
+  Future<List<PairedHost>> pairedHosts() async {
+    try {
+      final result =
+          await _method.invokeMethod<List<Object?>>(HidChannels.mPairedDevices);
+      if (result == null) return const <PairedHost>[];
+      return result
+          .whereType<Map<dynamic, dynamic>>()
+          .map((m) => PairedHost(
+                address: (m['address'] as String?) ?? '',
+                name: (m['name'] as String?) ?? '',
+              ))
+          .toList();
+    } on PlatformException {
+      return const <PairedHost>[];
+    }
+  }
+
+  @override
+  Future<bool> makeDiscoverable() async {
+    try {
+      return await _method.invokeMethod<bool>(HidChannels.mMakeDiscoverable) ??
+          false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> requestPermission() async {
+    try {
+      return await _method.invokeMethod<bool>(HidChannels.mRequestPermission) ??
+          false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   Future<bool> _send(String method, Uint8List report) async {
     try {
       final ok = await _method.invokeMethod<bool>(method, report);
