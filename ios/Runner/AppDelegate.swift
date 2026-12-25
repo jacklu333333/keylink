@@ -12,5 +12,9 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // KeyLink's local Bluetooth HID plugin (ios/Runner/HidPlugin.swift).
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "tw.keylink.app.HidPlugin") {
+      HidPlugin.register(with: registrar)
+    }
   }
 }

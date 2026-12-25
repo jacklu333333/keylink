@@ -18,12 +18,23 @@ void main() {
         'android/app/src/main/kotlin/tw/keylink/app/HidDescriptor.kt',
       );
       expect(kotlin.existsSync(), isTrue,
-          reason: 'run: dart run tool/gen_descriptor_kt.dart');
+          reason: 'run: dart run tool/gen_native_descriptors.dart');
       final bytes = extractHexBytes(kotlin.path);
       expect(bytes, ReportDescriptor.keyboardMouseConsumer(),
           reason: 'Kotlin descriptor drifted from lib/core/hid/'
               'report_descriptor.dart — regenerate with '
-              'dart run tool/gen_descriptor_kt.dart');
+              'dart run tool/gen_native_descriptors.dart');
+    });
+
+    test('Swift HidDescriptor matches the Dart source of truth', () {
+      final swift = File('ios/Runner/HidDescriptor.swift');
+      expect(swift.existsSync(), isTrue,
+          reason: 'run: dart run tool/gen_native_descriptors.dart');
+      final bytes = extractHexBytes(swift.path);
+      expect(bytes, ReportDescriptor.keyboardMouseConsumer(),
+          reason: 'Swift descriptor drifted from lib/core/hid/'
+              'report_descriptor.dart — regenerate with '
+              'dart run tool/gen_native_descriptors.dart');
     });
   });
 
@@ -48,13 +59,20 @@ void main() {
 
     test('Swift plugin uses the same channel names as Dart', () {
       final swift = File('ios/Runner/HidPlugin.swift');
-      if (!swift.existsSync()) {
-        // Task 6 not implemented yet — skip rather than fail.
-        return;
-      }
+      expect(swift.existsSync(), isTrue);
       final source = swift.readAsStringSync();
       expect(source, contains(HidChannels.method));
       expect(source, contains(HidChannels.event));
+      for (final m in <String>[
+        HidChannels.mProbe,
+        HidChannels.mConnect,
+        HidChannels.mDisconnect,
+        HidChannels.mSendKeyboard,
+        HidChannels.mSendMouse,
+        HidChannels.mSendConsumer,
+      ]) {
+        expect(source, contains('"$m"'), reason: 'method $m missing in Swift');
+      }
     });
   });
 }

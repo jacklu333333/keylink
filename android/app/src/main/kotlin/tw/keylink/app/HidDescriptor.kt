@@ -1,6 +1,6 @@
 // GENERATED FILE — do not edit by hand.
 // Source of truth: lib/core/hid/report_descriptor.dart
-// Regenerate with: dart run tool/gen_descriptor_kt.dart
+// Regenerate with: dart run tool/gen_native_descriptors.dart
 package tw.keylink.app
 
 /** HID report descriptor: keyboard(1) + mouse(2) + consumer(3) + LED output(4). */
