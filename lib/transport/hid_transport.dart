@@ -52,8 +52,28 @@ abstract class HidTransport {
   /// Output reports from the host (keyboard LED state: num/caps/scroll).
   Stream<List<int>> get ledReports;
 
+  /// Already-paired/bonded hosts (Android: system bond list; iOS: empty —
+  /// the peripheral role has no public API to enumerate centrals).
+  Future<List<PairedHost>> pairedHosts();
+
+  /// Makes this device discoverable so a host can find and pair with it
+  /// (Android shows the system discoverability dialog; iOS: starts
+  /// advertising, which is inherently discoverable).
+  Future<bool> makeDiscoverable();
+
   /// Releases platform resources.
   Future<void> dispose();
+}
+
+/// A host device the system has already bonded with.
+class PairedHost {
+  const PairedHost({required this.address, required this.name});
+
+  /// Android MAC address / iOS identifier (empty string on iOS).
+  final String address;
+
+  /// Display name reported by the system (may be empty).
+  final String name;
 }
 
 /// Channel names shared with the native modules (Android Kotlin / iOS Swift).

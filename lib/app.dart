@@ -1,26 +1,105 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/settings/theme_presets.dart';
+import 'core/settings/theme_tokens.dart';
+import 'l10n/app_strings.dart';
+import 'transport/channel_transport.dart';
+import 'transport/hid_transport.dart';
+import 'ui/home/home_screen.dart';
+import 'ui/scopes.dart';
+import 'ui/unsupported/unsupported_screen.dart';
+
 /// Root widget for KeyLink.
 ///
-/// The boot flow (capability probe → home or unsupported screen) is wired in
-/// Task 8; for now this is the minimal Material shell.
-class KeyLinkApp extends StatelessWidget {
-  const KeyLinkApp({super.key});
+/// Boot flow (spec §5.1): probe the transport's [CapabilityStatus];
+/// - supported → [HomeScreen] (keyboard + trackpad)
+/// - unsupportedHardware / permissionDenied → [UnsupportedScreen] with the
+///   reason and guidance — never a crash or blank screen (goal G7).
+///
+/// [transport] is injectable for tests; production uses [ChannelTransport].
+class KeyLinkApp extends StatefulWidget {
+  const KeyLinkApp({super.key, this.transport});
+
+  final HidTransport? transport;
+
+  @override
+  State<KeyLinkApp> createState() => _KeyLinkAppState();
+}
+
+class _KeyLinkAppState extends State<KeyLinkApp> {
+  late final HidTransport _transport = widget.transport ?? ChannelTransport();
+
+  CapabilityStatus _capability = CapabilityStatus.unknown;
+  ConnState _connState = ConnState.disconnected;
+  final ThemeTokens _tokens = ThemePresets.iosStyle();
+  AppStrings _strings = const AppStrings('en');
+
+  @override
+  void initState() {
+    super.initState();
+    _strings = AppStrings(
+      WidgetsBinding.instance.platformDispatcher.locale.languageCode,
+    );
+    _boot();
+  }
+
+  Future<void> _boot() async {
+    final status = await _transport.probe();
+    if (!mounted) return;
+    setState(() => _capability = status);
+    if (status == CapabilityStatus.supported) {
+      _transport.states.listen(_onConnState);
+    }
+  }
+
+  void _onConnState(ConnState state) {
+    if (!mounted) return;
+    setState(() => _connState = state);
+  }
+
+  @override
+  void dispose() {
+    _transport.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'KeyLink',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(useMaterial3: true),
-      home: const _BootPlaceholder(),
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: _tokens.accent),
+      ),
+      home: ThemeScope(
+        tokens: _tokens,
+        strings: _strings,
+        child: Builder(
+          builder: (context) {
+            switch (_capability) {
+              case CapabilityStatus.supported:
+                return HomeScreen(
+                  transport: _transport,
+                  connState: _connState,
+                );
+              case CapabilityStatus.permissionDenied:
+                return UnsupportedScreen(
+                  reason: UnsupportedReason.permissionDenied,
+                  strings: _strings,
+                  onRetry: _boot,
+                );
+              case CapabilityStatus.unsupportedHardware:
+              case CapabilityStatus.unknown:
+                return UnsupportedScreen(
+                  reason: UnsupportedReason.hardware,
+                  strings: _strings,
+                  onRetry: _boot,
+                );
+            }
+          },
+        ),
+      ),
     );
   }
-}
-
-class _BootPlaceholder extends StatelessWidget {
-  const _BootPlaceholder();
-
-  @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
 }
