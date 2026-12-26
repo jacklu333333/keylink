@@ -201,6 +201,7 @@ class TouchBar extends StatefulWidget {
     required this.modifierState, // KeyboardModifierState
     required this.haptics,       // HapticsCoordinator
     required this.layoutLabel,   // String：目前佈局名（已在譯過的字串）
+    required this.reconnectLabel, // String：重新連接按鈕文字（已譯過的字串）
     required this.onCycleLayout, // VoidCallback
     required this.onReconnect,   // VoidCallback
     required this.onConsumer,    // void Function(int usage, bool down)
@@ -220,7 +221,7 @@ TouchBar _bar({KeyboardMode mode = KeyboardMode.tablet, ConnState conn = ConnSta
     void Function(int, bool)? onConsumer}) => TouchBar(
   tokens: ThemePresets.iosStyle(), mode: mode, connState: conn, canReconnect: canReconnect,
   modifierState: mods, haptics: const HapticsCoordinator(enabled: false),
-  layoutLabel: '注音', onCycleLayout: () {}, onReconnect: () {},
+  layoutLabel: '注音', reconnectLabel: 'Reconnect', onCycleLayout: () {}, onReconnect: () {},
   onConsumer: onConsumer ?? (_, __) {},
 );
 
@@ -374,7 +375,7 @@ Expected: FAIL（`lastDeviceId` 未定義等）
 2. `fake_transport.dart`：`final List<String> connects = [];`（connect() 記錄 address）；`void emitState(ConnState s) => _states.add(s);`
 3. `home_screen.dart`：
    - `late final KeyboardModifierState _modifiers`（createState 建、dispose 清）
-   - build：組 `TouchBar(tokens: tokens, mode: mode, connState: widget.connState, canReconnect: <see below>, modifierState: _modifiers, haptics: haptics, layoutLabel: strings.t('layout.${_validLayoutId()}'), onCycleLayout: _cycleLayout, onReconnect: _reconnect, onConsumer: _onConsumer)`，傳給 `KeyboardView(touchBar: ..., modifierState: _modifiers)`
+   - build：組 `TouchBar(tokens: tokens, mode: mode, connState: widget.connState, canReconnect: <see below>, modifierState: _modifiers, haptics: haptics, layoutLabel: strings.t('layout.${_validLayoutId()}'), reconnectLabel: strings.t('touchbar.reconnect'), onCycleLayout: _cycleLayout, onReconnect: _reconnect, onConsumer: _onConsumer)`，傳給 `KeyboardView(touchBar: ..., modifierState: _modifiers)`
    - `canReconnect`：`defaultTargetPlatform == TargetPlatform.android ? (widget.settings.lastDeviceId?.isNotEmpty ?? false) : true`
    - `_onConsumer(int usage, bool down)`：`_guard(widget.transport.sendConsumer(down ? ConsumerReportEncoder.encodePress(usage) : ConsumerReportEncoder.encodeRelease()))`
    - `_cycleLayout()`：`BuiltinLayouts.all().keys` 循環到下一個→`_selectLayout(next)`
