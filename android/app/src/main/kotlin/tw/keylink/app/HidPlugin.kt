@@ -88,8 +88,10 @@ class HidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     activity = binding.activity
     // Review M-1: BLUETOOTH_CONNECT (API 31+) is runtime-granted; report the
     // real outcome so the Dart layer can re-probe after the user answers.
+    // NOTE: this embedding's listener takes (requestCode, permissions,
+    // grantResults) — three parameters.
     binding.addRequestPermissionsResultListener(
-        PluginRegistry.RequestPermissionsResultListener { _, requestCode, grantResults ->
+        PluginRegistry.RequestPermissionsResultListener { requestCode, _, grantResults ->
           if (requestCode == PERMISSION_REQUEST_CODE) {
             val granted =
                 grantResults?.all { it == PackageManager.PERMISSION_GRANTED } == true
