@@ -53,3 +53,6 @@ ServiceDefinitions.json
 .fuchsia/
 **/fq_auth/
 .fvm/.flutter-plugins-dependencies
+
+# Superpowers brainstorm mockups
+.superpowers/
