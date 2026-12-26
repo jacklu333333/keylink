@@ -43,6 +43,24 @@ void main() {
     expect(reports.last[0], 0x00); // button released
   });
 
+  testWidgets('dispose while button held releases it (review M-4)',
+      (tester) async {
+    final fake = await pumpTrackpad(tester);
+    final gesture = await tester
+        .startGesture(tester.getCenter(find.byType(TrackpadSurface)));
+    // Let the tap gesture register (onTapDown sets the held-button state).
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(mouseReports(fake), isNotEmpty,
+        reason: 'button press should have been recorded');
+    // Tear the surface down mid-press: dispose must release the button.
+    await tester
+        .pumpWidget(const MaterialApp(home: Scaffold(body: SizedBox.shrink())));
+    await tester.pump();
+    final reports = mouseReports(fake);
+    expect(reports.last[0], 0x00, reason: 'button must be released');
+    await gesture.up();
+  });
+
   testWidgets('pan produces clamped relative mouse movement', (tester) async {
     final fake = await pumpTrackpad(tester);
     await tester.drag(find.byType(TrackpadSurface), const Offset(400, -400));

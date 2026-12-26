@@ -36,12 +36,12 @@ class BuiltinLayouts {
 
   static KeyboardLayout qwertyEn() => _build(
         id: 'qwerty_en',
-        labelKey: 'layout.qwertyEn',
+        labelKey: 'layout.qwerty_en',
       );
 
   static KeyboardLayout azertyFr() => _build(
         id: 'azerty_fr',
-        labelKey: 'layout.azertyFr',
+        labelKey: 'layout.azerty_fr',
         labelOverrides: <String, String>{
           // AZERTY swaps vs US positions: Q↔A, W↔Z.
           'q': 'a',
@@ -53,7 +53,7 @@ class BuiltinLayouts {
 
   static KeyboardLayout qwertzDe() => _build(
         id: 'qwertz_de',
-        labelKey: 'layout.qwertzDe',
+        labelKey: 'layout.qwertz_de',
         labelOverrides: <String, String>{
           // German QWERTZ swaps vs US positions: Y↔Z, plus Umlaute positions.
           'y': 'z',
@@ -67,7 +67,7 @@ class BuiltinLayouts {
 
   static KeyboardLayout qwertyEs() => _build(
         id: 'qwerty_es',
-        labelKey: 'layout.qwertyEs',
+        labelKey: 'layout.qwerty_es',
         labelOverrides: <String, String>{
           // Spanish: letters match US positions; Ñ sits at the US ';' position.
           'semicolon': 'ñ',
@@ -230,7 +230,10 @@ class BuiltinLayouts {
       ],
       // Home row.
       <KeyCap>[
-        cap('capsLock', 'Caps', HidUsage.capsLock, isModifier: true),
+        // Review C-2: Caps Lock (0x39) is a toggle key, not one of the
+        // modifier-bit usages (0xE0-0xE7). Marking it isModifier made every
+        // press throw in KeyboardReportEncoder.modifierByte.
+        cap('capsLock', 'Caps', HidUsage.capsLock),
         cap('a', 'a', HidUsage.a),
         cap('s', 's', HidUsage.s),
         cap('d', 'd', HidUsage.d),

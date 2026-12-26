@@ -13,7 +13,7 @@ import 'dart:typed_data';
 /// | 4         | Keyboard LED output| 1 byte: num/caps/scroll/compose/kana     |
 ///
 /// The Kotlin (Android) and Swift (iOS) modules must embed the exact same
-/// bytes; `test/hid/report_descriptor_sync_test.dart` enforces this by
+/// bytes; `test/native/native_sync_test.dart` enforces this by
 /// parsing the native sources.
 class ReportDescriptor {
   const ReportDescriptor._();

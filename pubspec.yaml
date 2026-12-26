@@ -15,8 +15,10 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   shared_preferences: ^2.3.0
-  intl: any
-  material_ui: any
+  # Pinned exact (review M-6): material_ui shadows flutter/material, so an
+  # `any` constraint on it is a standing supply-chain risk. Commit pubspec.lock.
+  intl: 0.20.3
+  material_ui: 1.14.0
 
 dev_dependencies:
   flutter_test:

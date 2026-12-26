@@ -40,6 +40,7 @@ class _KeyLinkAppState extends State<KeyLinkApp> {
   ConnState _connState = ConnState.disconnected;
   ThemeTokens _tokens = ThemePresets.iosStyle();
   AppStrings _strings = const AppStrings('en');
+  StreamSubscription<dynamic>? _statesSub;
 
   @override
   void initState() {
@@ -56,8 +57,19 @@ class _KeyLinkAppState extends State<KeyLinkApp> {
     if (!mounted) return;
     setState(() => _capability = status);
     if (status == CapabilityStatus.supported) {
-      _transport.states.listen(_onConnState);
+      // Review L-3: cancel before re-listening so repeated retries do not
+      // stack duplicate subscriptions.
+      await _statesSub?.cancel();
+      _statesSub = _transport.states.listen(_onConnState);
     }
+  }
+
+  /// Review M-1: on Android 12+ the permission-denied state is only
+  /// recoverable in-app if the user is given a path to grant it — retry
+  /// requests BLUETOOTH_CONNECT first, then re-probes.
+  Future<void> _retryPermission() async {
+    await _transport.requestPermission();
+    await _boot();
   }
 
   void _onConnState(ConnState state) {
@@ -72,6 +84,7 @@ class _KeyLinkAppState extends State<KeyLinkApp> {
 
   @override
   void dispose() {
+    _statesSub?.cancel();
     _transport.dispose();
     super.dispose();
   }
@@ -102,7 +115,7 @@ class _KeyLinkAppState extends State<KeyLinkApp> {
                 return UnsupportedScreen(
                   reason: UnsupportedReason.permissionDenied,
                   strings: _strings,
-                  onRetry: _boot,
+                  onRetry: _retryPermission,
                 );
               case CapabilityStatus.unsupportedHardware:
               case CapabilityStatus.unknown:

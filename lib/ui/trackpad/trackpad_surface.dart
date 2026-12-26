@@ -33,6 +33,19 @@ class TrackpadSurface extends StatefulWidget {
 class _TrackpadSurfaceState extends State<TrackpadSurface> {
   int _buttons = 0;
 
+  @override
+  void dispose() {
+    // Review M-4: never leave a mouse button stuck on the host if the widget
+    // is torn down mid-press (mode switch, layout change, hot restart).
+    if (_buttons != 0) {
+      _buttons = 0;
+      unawaited(widget.transport.sendMouse(
+        MouseReportEncoder.encode(buttons: 0, dx: 0, dy: 0, wheel: 0),
+      ));
+    }
+    super.dispose();
+  }
+
   void _sendMouse({int dx = 0, int dy = 0, int wheel = 0}) {
     unawaited(widget.transport.sendMouse(
       MouseReportEncoder.encode(

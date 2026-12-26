@@ -49,6 +49,9 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
 
   private static let minimumOSMajor = 15
 
+  /// Upper bound for the flow-control backlog (review H-2).
+  private static let maxPendingReports = 64
+
   private var methodChannel: FlutterMethodChannel?
   private var eventChannel: FlutterEventChannel?
   private var eventSink: FlutterEventSink?
@@ -89,10 +92,10 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
     // with the Dart side (MethodChannel/EventChannel defaults).
     let codec = KeyLinkMethodCodec.shared
     let method = FlutterMethodChannel(
-      name: channelMethod, binaryMessenger: registrar.messenger(), codec: codec)
+      name: Self.channelMethod, binaryMessenger: registrar.messenger(), codec: codec)
     registrar.addMethodCallDelegate(instance, channel: method)
     let event = FlutterEventChannel(
-      name: channelEvent, binaryMessenger: registrar.messenger(), codec: codec)
+      name: Self.channelEvent, binaryMessenger: registrar.messenger(), codec: codec)
     event.setStreamHandler(instance)
     instance.methodChannel = method
     instance.eventChannel = event
@@ -127,6 +130,7 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
 
   // MARK: - Method channel
 
+  @objc(handleMethodCall:result:)
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "probe":
@@ -140,14 +144,11 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
       stopAdvertisingAndTeardown()
       result(true)
     case "sendKeyboard":
-      result(sendReport(call.arguments, reportId: reportIdKeyboard,
-                        convert: convertKeyboardToBootLayout))
+      result(sendReport(call.arguments, reportId: Self.reportIdKeyboard))
     case "sendMouse":
-      result(sendReport(call.arguments, reportId: reportIdMouse,
-                        convert: convertMouseToBootLayout))
+      result(sendReport(call.arguments, reportId: Self.reportIdMouse))
     case "sendConsumer":
-      result(sendReport(call.arguments, reportId: reportIdConsumer,
-                        convert: nil))
+      result(sendReport(call.arguments, reportId: Self.reportIdConsumer))
     case "requestPermission":
       // iOS prompts for Bluetooth on first CBPeripheralManager use; there is
       // no programmatic request API. Nothing to do.
@@ -165,7 +166,19 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
 
   private func probe() -> Int {
     let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
-    return major >= minimumOSMajor ? capSupported : capUnsupported
+    guard major >= Self.minimumOSMajor else { return Self.capUnsupported }
+    // Review M-7: surface denied/restricted authorization instead of claiming
+    // support while every send silently fails. notDetermined stays supported —
+    // the system prompt appears on first peripheral-manager use.
+    if #available(iOS 13.1, *) {
+      switch CBPeripheralManager.authorization {
+      case .denied, .restricted:
+        return Self.capPermissionDenied
+      default:
+        return Self.capSupported
+      }
+    }
+    return Self.capSupported
   }
 
   private func startAdvertisingIfNeeded() {
@@ -252,20 +265,20 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
 
     // One Report characteristic per report ID, each with its own Report
     // Reference descriptor [id, type].
-    let keyboardInput = makeReportChar(id: reportIdKeyboard, type: 1)
-    let mouseInput = makeReportChar(id: reportIdMouse, type: 1)
-    let consumerInput = makeReportChar(id: reportIdConsumer, type: 1)
-    let ledOutput = makeReportChar(id: reportIdLed, type: 2)
+    let keyboardInput = makeReportChar(id: Self.reportIdKeyboard, type: 1)
+    let mouseInput = makeReportChar(id: Self.reportIdMouse, type: 1)
+    let consumerInput = makeReportChar(id: Self.reportIdConsumer, type: 1)
+    let ledOutput = makeReportChar(id: Self.reportIdLed, type: 2)
 
     inputChars = [
-      reportIdKeyboard: keyboardInput,
-      reportIdMouse: mouseInput,
-      reportIdConsumer: consumerInput,
+      Self.reportIdKeyboard: keyboardInput,
+      Self.reportIdMouse: mouseInput,
+      Self.reportIdConsumer: consumerInput,
     ]
     seedReports = [
-      reportIdKeyboard: Data([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
-      reportIdMouse: Data([0x00, 0x00, 0x00, 0x00]),
-      reportIdConsumer: Data([0x00]),
+      Self.reportIdKeyboard: Data([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
+      Self.reportIdMouse: Data([0x00, 0x00, 0x00, 0x00]),
+      Self.reportIdConsumer: Data([0x00]),
     ]
 
     service.characteristics = [
@@ -309,27 +322,17 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
 
   // MARK: - Report encoding adapters
 
-  /// Our keyboard report layout: [modifier, k0..k5, reserved].
-  /// Boot layout: [modifier, reserved, k0..k5]. Convert when mirroring.
-  private func convertKeyboardToBootLayout(_ report: Data) -> Data? {
-    guard report.count == 8 else { return nil }
-    let bytes = [UInt8](report)
-    return Data([bytes[0], 0x00] + Array(bytes[1..<7]))
-  }
-
-  /// Boot mouse layout: [buttons, dx, dy] (no wheel). Drop the wheel byte.
-  private func convertMouseToBootLayout(_ report: Data) -> Data? {
-    guard report.count == 4 else { return nil }
-    let bytes = [UInt8](report)
-    return Data(bytes[0..<3])
-  }
-
-  private func sendReport(_ argument: Any?, reportId: UInt8,
-                          convert: ((Data) -> Data?)?) -> Bool {
+  /// Sends a report on its Report characteristic.
+  ///
+  /// Review H-1: the payload is the Dart-layout report ([modifier, k0..k5,
+  /// reserved] for keyboards) exactly as declared in the report map — hosts
+  /// parse the Report characteristic per the map, so no boot-protocol
+  /// conversion is applied here. (Boot-protocol characteristics exist for
+  /// legacy hosts but are unused in v1.)
+  private func sendReport(_ argument: Any?, reportId: UInt8) -> Bool {
     guard let char = inputChars[reportId] else { return false }
     guard let data = extractData(argument) else { return false }
-    let payload = convert?(data) ?? data
-    return enqueue(payload, for: char)
+    return enqueue(data, for: char)
   }
 
   private func extractData(_ argument: Any?) -> Data? {
@@ -348,6 +351,7 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
     guard !subscribedCentrals.isEmpty else { return false }
     if !isReadyToSend {
       pendingReports.append((data, char))
+      trimPendingReports()
       return true
     }
     let accepted = manager.updateValue(
@@ -355,8 +359,17 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
     if !accepted {
       isReadyToSend = false
       pendingReports.append((data, char))
+      trimPendingReports()
     }
     return true
+  }
+
+  /// Keeps the flow-control backlog bounded (review H-2: a host that pairs,
+  /// connects and walks away must not cause unbounded memory growth).
+  private func trimPendingReports() {
+    if pendingReports.count > Self.maxPendingReports {
+      pendingReports.removeFirst(pendingReports.count - Self.maxPendingReports)
+    }
   }
 
   private func drainPending() {
@@ -376,8 +389,6 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
 
   // MARK: - CBPeripheralManagerDelegate
 
-  private var subscribedCentrals: [Int: CBCentral] = [:]
-
   func peripheralManagerDidUpdateState(_ peripheral: CBPeripheralManager) {
     switch peripheral.state {
     case .poweredOn:
@@ -388,7 +399,7 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
       }
     default:
       isAdvertising = false
-      emitState(connDisconnected)
+      emitState(Self.connDisconnected)
     }
   }
 
@@ -416,7 +427,7 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
       return
     }
     isAdvertising = true
-    emitState(connConnecting) // advertising: waiting for a host
+    emitState(Self.connConnecting) // advertising: waiting for a host
   }
 
   func peripheralManager(
@@ -425,7 +436,7 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
     didSubscribeTo characteristic: CBCharacteristic
   ) {
     subscribedCentrals[ObjectIdentifier(central).hashValue] = central
-    emitState(connConnected)
+    emitState(Self.connConnected)
     // Hosts may stall until a baseline input report is pushed (seed replay).
     if let id = reportId(for: characteristic), let seed = seedReports[id],
        let char = inputChars[id] {
@@ -435,13 +446,14 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
 
   func peripheralManager(
     _ peripheral: CBPeripheralManager,
+    central: CBCentral,
     didUnsubscribeFrom characteristic: CBCharacteristic
   ) {
-    // Keep the central entry until all characteristics unsubscribe; the
-    // peripheral role has no explicit "central disconnected" callback, so
-    // state flips to disconnected only when nothing is subscribed.
+    // Prune the central (review H-2): without removal the dict never empties,
+    // the UI is stuck "connected" and pendingReports grows without bound.
+    subscribedCentrals.removeValue(forKey: ObjectIdentifier(central).hashValue)
     if subscribedCentrals.isEmpty {
-      emitState(connDisconnected)
+      emitState(Self.connDisconnected)
     }
   }
 
@@ -475,7 +487,7 @@ final class HidPlugin: NSObject, FlutterPlugin, CBPeripheralManagerDelegate {
       if request.characteristic === bootKeyboardOutputChar {
         emitLed(value)
       } else if let id = reportId(for: request.characteristic),
-                id == reportIdLed {
+                id == Self.reportIdLed {
         emitLed(value)
       }
     }
@@ -538,17 +550,9 @@ extension HidPlugin: FlutterStreamHandler {
 
 // MARK: - Standard method codec (mirrors the SDK's Pigeon template pattern)
 
-private final class KeyLinkCodecReader: FlutterStandardReader {
-  init(data: Data) {
-    super.init(data: data)
-  }
-}
+private final class KeyLinkCodecReader: FlutterStandardReader {}
 
-private final class KeyLinkCodecWriter: FlutterStandardWriter {
-  init(data: NSMutableData) {
-    super.init(data: data)
-  }
-}
+private final class KeyLinkCodecWriter: FlutterStandardWriter {}
 
 private final class KeyLinkReaderWriter: FlutterStandardReaderWriter {
   override func reader(with data: Data) -> FlutterStandardReader {

@@ -133,6 +133,9 @@ class ChannelTransport implements HidTransport {
   }
 
   void _onEvent(dynamic event) {
+    // Review M-3: platform events can arrive after dispose(); adding to a
+    // closed controller throws StateError.
+    if (_states.isClosed || _led.isClosed) return;
     if (event is Map) {
       final type = event['type'];
       if (type == 'state' && event['state'] is int) {
@@ -148,7 +151,9 @@ class ChannelTransport implements HidTransport {
   }
 
   void _onError(Object error) {
-    _states.add(ConnState.error);
+    if (!_states.isClosed) {
+      _states.add(ConnState.error);
+    }
   }
 
   @override

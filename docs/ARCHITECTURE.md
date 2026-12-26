@@ -97,6 +97,35 @@ tests) so the UI never touches `SharedPreferences` directly.
 - **CI**: `flutter analyze` (zero issues), `dart format` check, `flutter test`,
   debug APK build.
 
+## Known gaps (v1.x, deliberate)
+
+Recorded from the security/stability review (Task 12); each is a scoped
+decision, not an oversight:
+
+1. **Two-finger scroll / wheel byte**: `GestureMapper` accumulates scroll ticks
+   and its sign convention is pinned by `test/input/gesture_mapper_test.dart`
+   (scroll-down → negative tick), and `MouseReportEncoder` encodes the wheel
+   byte as two's complement — but `TrackpadSurface` does not yet emit wheel
+   bytes (`wheel: 0` always). Wiring the gesture surface to the mapper is a
+   v1.x item; host wheel polarity also varies (natural scrolling), so it needs
+   a setting, not a guess.
+2. **`LayoutEngine.press` is unused by the UI**: `KeyboardView` encodes
+   reports directly through `KeyboardReportEncoder`. The engine is the
+   testable positional contract (all six layouts share one grid — enforced by
+   `test/input/layout_engine_test.dart`); the UI path is a thin wrapper over
+   the same encoders.
+3. **LED output report (id 4) is reserved**: the descriptor declares it and
+   iOS emits `led` events, but no Dart consumer listens yet. Reflecting the
+   host's Caps/Num/ScrollLock state into the UI is future work; the stream is
+   wired end-to-end so consuming it is additive.
+4. **Android HID registration is foreground-only**: the platform unregisters
+   the HID app when it leaves the foreground; the status bar reflects this
+   (registration loss → disconnected). KeyLink must stay resumed while acting
+   as a keyboard (v1 limitation, documented in COMPATIBILITY.md).
+5. **iOS boot-protocol mode**: boot characteristics exist in the GATT service
+   for legacy hosts but are unused; v1 is report-mode only (the report map is
+   the source of truth for hosts).
+
 ## What is verified where (honest status)
 
 | Surface | Verified by |

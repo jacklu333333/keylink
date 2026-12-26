@@ -51,6 +51,24 @@ void main() {
     expect(reports.last.sublist(1).every((b) => b == 0), isTrue);
   });
 
+  testWidgets('caps lock is a momentary toggle, not a modifier bit (C-2)',
+      (tester) async {
+    final fake = await pumpKeyboard(tester);
+    await tester.tap(find.byKey(const ValueKey<String>('capsLock')));
+    await tester.pump();
+    final reports = keyboardReports(fake);
+    expect(reports, isNotEmpty);
+    // Press report: modifier byte stays 0 (0x39 is NOT a modifier bit) and
+    // the keycode carries the caps-lock usage.
+    expect(reports.first[0], 0x00);
+    expect(reports.first[1], HidUsage.capsLock);
+    // The keyboard still works afterwards (held-modifier set not poisoned).
+    await tester.tap(find.byKey(const ValueKey<String>('q')));
+    await tester.pump();
+    final after = keyboardReports(fake);
+    expect(after.last[0], 0x00);
+  });
+
   testWidgets('holding a modifier sets its bit on subsequent key reports',
       (tester) async {
     final fake = await pumpKeyboard(tester);

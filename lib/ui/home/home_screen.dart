@@ -38,6 +38,15 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _refreshNonce = 0;
 
+  /// Review L-4: platform-channel failures (permission revoked, bad address)
+  /// must not become unhandled async errors. Logged for now; surfacing them
+  /// in the status bar is a follow-up.
+  void _guard(Future<void> future) {
+    unawaited(future.catchError((Object error) {
+      debugPrint('KeyLink: transport call failed: $error');
+    }));
+  }
+
   KeyboardMode _resolveMode(double width) {
     switch (widget.settings.modeOverride) {
       case 'phone':
@@ -223,7 +232,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (defaultTargetPlatform == TargetPlatform.android) {
       return <Widget>[
         FilledButton.tonal(
-          onPressed: () => widget.transport.makeDiscoverable(),
+          onPressed: () => _guard(widget.transport.makeDiscoverable()),
           child: Text(strings.t('home.makeDiscoverable')),
         ),
         TextButton(
@@ -248,7 +257,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ActionChip(
                     avatar: const Icon(Icons.bluetooth),
                     label: Text(host.name.isEmpty ? host.address : host.name),
-                    onPressed: () => widget.transport.connect(host.address),
+                    onPressed: () =>
+                        _guard(widget.transport.connect(host.address)),
                   ),
               ],
             );

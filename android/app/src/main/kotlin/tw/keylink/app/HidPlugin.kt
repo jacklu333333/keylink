@@ -15,11 +15,12 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import io.flutter.embedding.engine.plugins.FlutterPlugin
-import io.flutter.embedding.engine.plugins.activity.ActivityAwarePlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.PluginRegistry
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -37,7 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *    makeDiscoverable, pairedDevices
  *  - EventChannel "tw.keylink/hid/status": {"type":"state","state":<0..3>}
  */
-class HidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwarePlugin {
+class HidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware {
 
   private var applicationContext: Context? = null
   private var activity: Activity? = null
@@ -50,6 +51,8 @@ class HidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwareP
   private val appRegistered = AtomicBoolean(false)
   private val mainHandler = Handler(Looper.getMainLooper())
   private val callbackExecutor = Executors.newSingleThreadExecutor()
+  private var probeTimeout: Runnable? = null
+  private var pendingPermissionResult: MethodChannel.Result? = null
 
   override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
     applicationContext = binding.applicationContext
@@ -71,6 +74,8 @@ class HidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwareP
   }
 
   override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+    probeTimeout?.let { mainHandler.removeCallbacks(it) }
+    probeTimeout = null
     methodChannel?.setMethodCallHandler(null)
     methodChannel = null
     eventChannel = null
@@ -81,6 +86,20 @@ class HidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwareP
 
   override fun onAttachedToActivity(binding: ActivityPluginBinding) {
     activity = binding.activity
+    // Review M-1: BLUETOOTH_CONNECT (API 31+) is runtime-granted; report the
+    // real outcome so the Dart layer can re-probe after the user answers.
+    binding.addRequestPermissionsResultListener(
+        PluginRegistry.RequestPermissionsResultListener { _, requestCode, grantResults ->
+          if (requestCode == PERMISSION_REQUEST_CODE) {
+            val granted =
+                grantResults?.all { it == PackageManager.PERMISSION_GRANTED } == true
+            pendingPermissionResult?.success(granted)
+            pendingPermissionResult = null
+            true
+          } else {
+            false
+          }
+        })
   }
 
   override fun onDetachedFromActivityForConfigChanges() {
@@ -93,6 +112,7 @@ class HidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwareP
 
   override fun onDetachedFromActivity() {
     activity = null
+    pendingPermissionResult = null
   }
 
   // ---------------------------------------------------------------- methods
@@ -163,7 +183,8 @@ class HidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwareP
       once.success(CAP_UNSUPPORTED)
       return
     }
-    mainHandler.postDelayed({ once.success(CAP_UNSUPPORTED) }, PROBE_TIMEOUT_MS)
+    probeTimeout = Runnable { once.success(CAP_UNSUPPORTED) }
+    mainHandler.postDelayed(probeTimeout!!, PROBE_TIMEOUT_MS)
   }
 
   /**
@@ -230,11 +251,15 @@ class HidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwareP
   private fun requestPermission(result: MethodChannel.Result) {
     val act = activity
     if (act == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+      // Below API 31 the legacy BLUETOOTH permission is install-time granted,
+      // so a denied probe here means the ROM lacks the profile, not a
+      // revocable runtime permission.
       result.success(false)
       return
     }
-    act.requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), PERMISSION_REQUEST_CODE)
-    result.success(true)
+    pendingPermissionResult = result
+    act.requestPermissions(
+        arrayOf(Manifest.permission.BLUETOOTH_CONNECT), PERMISSION_REQUEST_CODE)
   }
 
   private fun makeDiscoverable(result: MethodChannel.Result) {
@@ -299,9 +324,13 @@ class HidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwareP
 
   private val hidCallback = object : BluetoothHidDevice.Callback() {
     override fun onAppStatusChanged(device: BluetoothDevice?, registered: Boolean) {
-      // Registration is dropped when the app leaves the foreground (platform
-      // behavior); surface it so the UI can prompt the user to come back.
-      emitState(if (registered) CONN_CONNECTED else CONN_DISCONNECTED)
+      // Registration state is NOT connection state (review H-3): the app can
+      // be registered with zero hosts attached. The status bar must be driven
+      // by onConnectionStateChanged only; registration loss (app backgrounded)
+      // is surfaced as disconnected because keystrokes cannot be delivered.
+      if (!registered) {
+        emitState(CONN_DISCONNECTED)
+      }
     }
 
     override fun onConnectionStateChanged(device: BluetoothDevice, state: Int) {
@@ -321,10 +350,14 @@ class HidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwareP
       }
     }
 
-    override fun onGetReport(device: BluetoothDevice, type: Int, id: Int, bufferSize: Int) {
+    override fun onGetReport(device: BluetoothDevice, type: Byte, id: Byte, bufferSize: Int) {
       // Host polling an input report: answer with the idle (all-zero) state.
+      // The platform signature uses Byte for type/id (API 28+); clamp the
+      // host-supplied size so a malicious bonded host cannot force a huge
+      // allocation (our reports are <= 8 bytes; 64 is generous headroom).
+      val safeSize = bufferSize.coerceIn(0, MAX_REPLY_BYTES)
       try {
-        hidDevice?.replyReport(device, type, id, ByteArray(bufferSize))
+        hidDevice?.replyReport(device, type, id, ByteArray(safeSize))
       } catch (_: Exception) {
       }
     }
@@ -365,6 +398,7 @@ class HidPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwareP
     private const val REPORT_ID_CONSUMER = 3
     private const val PROBE_TIMEOUT_MS = 3000L
     private const val PERMISSION_REQUEST_CODE = 1001
+    private const val MAX_REPLY_BYTES = 64
     private const val DEVICE_NAME = "KeyLink"
     private const val DEVICE_DESCRIPTION = "Bluetooth keyboard and trackpad"
     private const val DEVICE_PROVIDER = "KeyLink"

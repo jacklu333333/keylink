@@ -53,15 +53,14 @@ resources:
 
 | Platform | Permission | Why |
 |---|---|---|
-| Android | `BLUETOOTH`, `BLUETOOTH_ADMIN` (≤ API 30) | advertise + discover |
-| Android | `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` (API 31+) | runtime-granted, only used when the user opens the app |
-| Android | none else | no location, no storage, no network |
+| Android | `BLUETOOTH`, `BLUETOOTH_ADMIN` (capped at API 30) | legacy Bluetooth stack: advertise as an HID device |
+| Android | `BLUETOOTH_CONNECT` (API 31+) | runtime-granted; the platform default for controlling/remoting connected Bluetooth devices |
+| Android | none else | no location, no storage, no network, **no `BLUETOOTH_SCAN`** — KeyLink never scans; hosts initiate the connection |
 | iOS | `NSBluetoothAlwaysUsageDescription` | user-facing purpose string |
 
-On Android 12+ `BLUETOOTH_SCAN` is declared **without** `neverForLocation`
-because scanning is user-initiated and location-adjacent permissions are the
-platform default for BLE discovery; the app requests them at runtime only when
-the capability probe shows they are needed.
+KeyLink declares **no scanning permission at all**: it advertises as an HID
+peripheral and waits for the host to connect, so the location-adjacent
+`BLUETOOTH_SCAN` permission would be unnecessary attack surface.
 
 ## 5. Known limitations / accepted risks
 

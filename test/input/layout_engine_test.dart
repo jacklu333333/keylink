@@ -186,6 +186,24 @@ void main() {
       expect(report.sublist(1).every((b) => b == 0), isTrue);
     });
 
+    test('every isModifier cap is a real modifier usage (0xE0-0xE7)', () {
+      // Review C-2: capsLock was misflagged as a modifier, which made every
+      // press throw inside KeyboardReportEncoder.modifierByte. Guard the
+      // invariant for all layouts, past and future.
+      for (final entry in BuiltinLayouts.all().entries) {
+        for (final row in entry.value.rows) {
+          for (final cap in row) {
+            if (cap.isModifier) {
+              expect(HidUsage.modifierBits, contains(cap.hidUsage),
+                  reason: '${entry.key}/${cap.id} flagged isModifier '
+                      'with non-modifier usage 0x'
+                      '${cap.hidUsage.toRadixString(16)}');
+            }
+          }
+        }
+      }
+    });
+
     test('pressing an unknown key id throws ArgumentError', () {
       final engine = LayoutEngine(BuiltinLayouts.qwertyEn());
       expect(() => engine.press('no_such_key'), throwsArgumentError);

@@ -23,7 +23,6 @@ migrate_working_dir/
 .pub/
 build/
 debug_profile/
-pubspec.lock
 flutter_*.png
 linked_*.ds
 unlinked.ds
