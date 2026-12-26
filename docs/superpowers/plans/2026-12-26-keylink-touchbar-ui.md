@@ -299,6 +299,7 @@ git commit -m "feat: TouchBar widget (state-driven strip, consumer media keys)"
 **Files:**
 - Modify: `lib/core/settings/settings_repository.dart`
 - Modify: `lib/transport/fake_transport.dart`
+- Modify: `lib/ui/keyboard/keyboard_view.dart`（touchBar 參數＋置頂渲染——preflight 缺口補入，見 ledger Ruling #4）
 - Modify: `lib/ui/home/home_screen.dart`
 - Modify: `test/core/settings_test.dart`
 - Create: `test/ui/home_touchbar_test.dart`
@@ -382,6 +383,7 @@ Expected: FAIL（`lastDeviceId` 未定義等）
    - `_reconnect()`：android 有記憶→`connect(lastDeviceId!)`，否則/ iOS→`makeDiscoverable()`（都過 `_guard`）
    - paired host chip onPressed：先 `unawaited(widget.settings.setLastDeviceId(host.address))` 再 connect
    - 圖標：`Icons.smartphone`→`LucideIcons.smartphone`、`Icons.tablet`→`LucideIcons.tablet`、`Icons.bluetooth`→`LucideIcons.bluetooth`（import lucide）
+   - `lib/ui/keyboard/keyboard_view.dart`：加參數 `this.touchBar`（Widget?）；build 把現有內容包進 Column、touchBar 置頂（phone/tablet 同位置）——preflight 缺口修正（File Structure 表原列在 T2，但 T2 步驟未含此變更）
 
 - [ ] **Step 4: 跑測試確認通過**
 
