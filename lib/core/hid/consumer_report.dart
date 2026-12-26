@@ -37,9 +37,9 @@ class ConsumerReportEncoder {
         return 4;
       case HidUsage.consumerVolumeDown:
         return 5;
-      case 0x6F: // Brightness increment
+      case HidUsage.consumerBrightnessInc:
         return 6;
-      case 0x70: // Brightness decrement
+      case HidUsage.consumerBrightnessDec:
         return 7;
       default:
         throw ArgumentError.value(

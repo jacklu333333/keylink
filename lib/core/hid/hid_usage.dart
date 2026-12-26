@@ -133,6 +133,8 @@ class HidUsage {
   static const int consumerVolumeUp = 0xE9;
   static const int consumerVolumeDown = 0xEA;
   static const int consumerMute = 0xE2;
+  static const int consumerBrightnessInc = 0x6F;
+  static const int consumerBrightnessDec = 0x70;
 
   // --- Mouse buttons -----------------------------------------------------------------
   static const int mouseLeft = 0x01;
