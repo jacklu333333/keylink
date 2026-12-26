@@ -24,6 +24,9 @@ class FakeTransport implements HidTransport {
   String? connectedDeviceId;
   bool failSends = false;
 
+  /// Addresses passed to [connect], in order (tests assert reconnect flows).
+  final List<String> connects = <String>[];
+
   @override
   Stream<ConnState> get states => _states.stream;
 
@@ -35,6 +38,7 @@ class FakeTransport implements HidTransport {
 
   @override
   Future<void> connect(String deviceId) async {
+    connects.add(deviceId);
     connectedDeviceId = deviceId;
     _states.add(ConnState.connecting);
     _states.add(ConnState.connected);
@@ -87,6 +91,9 @@ class FakeTransport implements HidTransport {
 
   /// Pushes a synthetic LED output report (tests only).
   void emitLed(List<int> data) => _led.add(data);
+
+  /// Pushes a synthetic connection state (tests only).
+  void emitState(ConnState state) => _states.add(state);
 
   @override
   Future<void> dispose() async {

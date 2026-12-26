@@ -36,6 +36,7 @@ class KeyboardView extends StatefulWidget {
     required this.transport,
     this.mode = KeyboardMode.phone,
     this.trackpad,
+    this.touchBar,
     this.modifierState,
     super.key,
   });
@@ -49,6 +50,10 @@ class KeyboardView extends StatefulWidget {
   /// Optional trackpad widget: centered strip in [KeyboardMode.phone],
   /// top area in [KeyboardMode.tablet].
   final Widget? trackpad;
+
+  /// Optional strip rendered above the keyboard area in BOTH modes (the
+  /// Touch Bar). Kept below it: the trackpad stays where it was.
+  final Widget? touchBar;
 
   /// Optional shared modifier/Caps state (the Touch Bar listens to it).
   /// When null, the view creates its own instance and disposes it.
@@ -134,22 +139,33 @@ class _KeyboardViewState extends State<KeyboardView> {
           ),
         );
 
+    final Widget content;
     if (widget.mode == KeyboardMode.tablet) {
-      return Column(
+      content = Column(
         children: <Widget>[
           if (widget.trackpad != null)
             Expanded(flex: 2, child: widget.trackpad!),
           for (final row in widget.layout.rows) keyRow(row),
         ],
       );
+    } else {
+      // Phone: left keys | trackpad strip | right keys.
+      content = Row(
+        children: <Widget>[
+          Expanded(child: _halvesColumn(widget.layout.rows, isLeft: true)),
+          SizedBox(width: _phoneTrackpadWidth, child: widget.trackpad),
+          Expanded(child: _halvesColumn(widget.layout.rows, isLeft: false)),
+        ],
+      );
     }
 
-    // Phone: left keys | trackpad strip | right keys.
-    return Row(
+    if (widget.touchBar == null) return content;
+
+    // Touch Bar strip sits above the keyboard area in BOTH modes.
+    return Column(
       children: <Widget>[
-        Expanded(child: _halvesColumn(widget.layout.rows, isLeft: true)),
-        SizedBox(width: _phoneTrackpadWidth, child: widget.trackpad),
-        Expanded(child: _halvesColumn(widget.layout.rows, isLeft: false)),
+        widget.touchBar!,
+        Expanded(child: content),
       ],
     );
   }

@@ -66,6 +66,16 @@ void main() {
       await repo.clear();
       expect(repo.layoutId, 'qwerty_en');
     });
+
+    test('lastDeviceId round-trips and clear() wipes it', () async {
+      final prefs = await SharedPreferences.getInstance();
+      final repo = PrefsSettingsRepository(prefs);
+      expect(repo.lastDeviceId, isNull);
+      await repo.setLastDeviceId('AA:BB:CC:DD:EE:FF');
+      expect(repo.lastDeviceId, 'AA:BB:CC:DD:EE:FF');
+      await repo.clear();
+      expect(repo.lastDeviceId, isNull);
+    });
   });
 
   group('InMemorySettingsRepository mirrors the prefs contract', () {

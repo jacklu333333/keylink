@@ -32,6 +32,12 @@ abstract class SettingsRepository {
 
   Future<void> setModeOverride(String? mode);
 
+  /// Last connected host id (Android MAC / iOS UUID), or null = no memory.
+  /// Drives the Touch Bar's reconnect button on Android (Review Focus #3).
+  String? get lastDeviceId;
+
+  Future<void> setLastDeviceId(String? id);
+
   Future<void> clear();
 }
 
@@ -55,6 +61,7 @@ class PrefsSettingsRepository implements SettingsRepository {
   static const _kHapticsEnabled = 'haptics_enabled';
   static const _kHapticIntensity = 'haptic_intensity';
   static const _kModeOverride = 'mode_override';
+  static const _kLastDeviceId = 'last_device_id';
 
   @override
   String get layoutId => _prefs.getString(_kLayoutId) ?? 'qwerty_en';
@@ -90,6 +97,14 @@ class PrefsSettingsRepository implements SettingsRepository {
   Future<void> setModeOverride(String? mode) => mode == null
       ? _prefs.remove(_kModeOverride)
       : _prefs.setString(_kModeOverride, mode);
+
+  @override
+  String? get lastDeviceId => _prefs.getString(_kLastDeviceId);
+
+  @override
+  Future<void> setLastDeviceId(String? id) => id == null
+      ? _prefs.remove(_kLastDeviceId)
+      : _prefs.setString(_kLastDeviceId, id);
 
   @override
   Future<void> clear() => _prefs.clear();
@@ -132,6 +147,13 @@ class InMemorySettingsRepository implements SettingsRepository {
   @override
   Future<void> setModeOverride(String? mode) async =>
       _data['mode_override'] = mode;
+
+  @override
+  String? get lastDeviceId => _data['last_device_id'] as String?;
+
+  @override
+  Future<void> setLastDeviceId(String? id) async =>
+      _data['last_device_id'] = id;
 
   @override
   Future<void> clear() async => _data.clear();

@@ -1,16 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/haptics/haptics_coordinator.dart';
+import '../../core/hid/consumer_report.dart';
 import '../../core/settings/settings_repository.dart';
 import '../../core/settings/theme_presets.dart';
 import '../../core/settings/theme_tokens.dart';
 import '../../input/layouts/builtin_layouts.dart';
 import '../../l10n/app_strings.dart';
 import '../../transport/hid_transport.dart';
+import '../keyboard/keyboard_modifier_state.dart';
 import '../keyboard/keyboard_view.dart';
+import '../keyboard/touch_bar.dart';
 import '../scopes.dart';
 import '../trackpad/trackpad_surface.dart';
 
@@ -37,6 +41,23 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _refreshNonce = 0;
+
+  /// Shared modifier/Caps state: fed by [KeyboardView], listened to by the
+  /// [TouchBar]. HomeScreen owns the single instance (created in [initState],
+  /// disposed in [dispose]).
+  late final KeyboardModifierState _modifiers;
+
+  @override
+  void initState() {
+    super.initState();
+    _modifiers = KeyboardModifierState();
+  }
+
+  @override
+  void dispose() {
+    _modifiers.dispose();
+    super.dispose();
+  }
 
   /// Review L-4: platform-channel failures (permission revoked, bad address)
   /// must not become unhandled async errors. Logged for now; surfacing them
@@ -88,6 +109,33 @@ class _HomeScreenState extends State<HomeScreen> {
     return BuiltinLayouts.all().containsKey(id) ? id : 'qwerty_en';
   }
 
+  /// Touch Bar consumer media keys → consumer reports (press/release pairs).
+  void _onConsumer(int usage, bool down) {
+    _guard(widget.transport.sendConsumer(down
+        ? ConsumerReportEncoder.encodePress(usage)
+        : ConsumerReportEncoder.encodeRelease()));
+  }
+
+  /// Cycle to the next built-in layout (wraps around).
+  void _cycleLayout() {
+    final ids = BuiltinLayouts.all().keys.toList();
+    final next = ids[(ids.indexOf(_validLayoutId()) + 1) % ids.length];
+    _selectLayout(next);
+  }
+
+  /// Android with a remembered device → reconnect to it; otherwise (or on
+  /// iOS, where the host initiates pairing) → make discoverable.
+  void _reconnect() {
+    final last = widget.settings.lastDeviceId;
+    if (defaultTargetPlatform == TargetPlatform.android &&
+        last != null &&
+        last.isNotEmpty) {
+      _guard(widget.transport.connect(last));
+    } else {
+      _guard(widget.transport.makeDiscoverable());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scope = ThemeScope.of(context);
@@ -97,6 +145,25 @@ class _HomeScreenState extends State<HomeScreen> {
     final layout = BuiltinLayouts.all()[_validLayoutId()]!;
     final width = MediaQuery.sizeOf(context).width;
     final mode = _resolveMode(width);
+
+    // Reconnect is offered on Android only when a device is remembered
+    // (Review Focus #3); iOS/other platforms always offer it.
+    final canReconnect = defaultTargetPlatform == TargetPlatform.android
+        ? (widget.settings.lastDeviceId?.isNotEmpty ?? false)
+        : true;
+    final touchBar = TouchBar(
+      tokens: tokens,
+      mode: mode,
+      connState: widget.connState,
+      canReconnect: canReconnect,
+      modifierState: _modifiers,
+      haptics: haptics,
+      layoutLabel: strings.t('layout.${_validLayoutId()}'),
+      reconnectLabel: strings.t('touchbar.reconnect'),
+      onCycleLayout: _cycleLayout,
+      onReconnect: _reconnect,
+      onConsumer: _onConsumer,
+    );
 
     return Scaffold(
       backgroundColor: tokens.background,
@@ -112,6 +179,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 haptics: haptics,
                 transport: widget.transport,
                 mode: mode,
+                touchBar: touchBar,
+                modifierState: _modifiers,
                 trackpad: TrackpadSurface(
                   transport: widget.transport,
                   haptics: haptics,
@@ -194,8 +263,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           TextButton.icon(
             onPressed: _cycleMode,
-            icon: Icon(
-                mode == KeyboardMode.phone ? Icons.smartphone : Icons.tablet),
+            icon: Icon(mode == KeyboardMode.phone
+                ? LucideIcons.smartphone
+                : LucideIcons.tablet),
             label: Text(modeLabel),
           ),
           for (final entry in ThemePresets.all().entries)
@@ -255,10 +325,14 @@ class _HomeScreenState extends State<HomeScreen> {
               children: <Widget>[
                 for (final host in hosts)
                   ActionChip(
-                    avatar: const Icon(Icons.bluetooth),
+                    avatar: const Icon(LucideIcons.bluetooth),
                     label: Text(host.name.isEmpty ? host.address : host.name),
-                    onPressed: () =>
-                        _guard(widget.transport.connect(host.address)),
+                    onPressed: () {
+                      // Remember the host first: the Touch Bar's reconnect
+                      // button (and _reconnect) depends on this memory.
+                      unawaited(widget.settings.setLastDeviceId(host.address));
+                      _guard(widget.transport.connect(host.address));
+                    },
                   ),
               ],
             );
