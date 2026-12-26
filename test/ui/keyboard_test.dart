@@ -6,6 +6,7 @@ import 'package:keylink/core/hid/hid_usage.dart';
 import 'package:keylink/core/settings/theme_presets.dart';
 import 'package:keylink/input/layouts/builtin_layouts.dart';
 import 'package:keylink/transport/fake_transport.dart';
+import 'package:keylink/ui/keyboard/keyboard_modifier_state.dart';
 import 'package:keylink/ui/keyboard/keyboard_view.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -67,6 +68,24 @@ void main() {
     await tester.pump();
     final after = keyboardReports(fake);
     expect(after.last[0], 0x00);
+  });
+
+  testWidgets('Caps key toggles the shared modifier state', (tester) async {
+    final modifiers = KeyboardModifierState();
+    await tester.pumpWidget(_host(KeyboardView(
+      layout: BuiltinLayouts.qwertyEn(),
+      tokens: ThemePresets.iosStyle(),
+      haptics: haptics,
+      transport: FakeTransport(),
+      mode: KeyboardMode.tablet,
+      modifierState: modifiers,
+    )));
+    await tester.tap(find.byKey(const ValueKey<String>('capsLock')));
+    await tester.pump();
+    expect(modifiers.capsOn, isTrue);
+    await tester.tap(find.byKey(const ValueKey<String>('capsLock')));
+    await tester.pump();
+    expect(modifiers.capsOn, isFalse);
   });
 
   testWidgets('holding a modifier sets its bit on subsequent key reports',

@@ -4,10 +4,12 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/haptics/haptics_coordinator.dart';
+import '../../core/hid/hid_usage.dart';
 import '../../core/hid/keyboard_report.dart';
 import '../../core/settings/theme_tokens.dart';
 import '../../input/keyboard_layout.dart';
 import '../../transport/hid_transport.dart';
+import 'keyboard_modifier_state.dart';
 import 'key_widget.dart';
 
 /// Physical form factor of the keyboard area (spec G2).
@@ -34,6 +36,7 @@ class KeyboardView extends StatefulWidget {
     required this.transport,
     this.mode = KeyboardMode.phone,
     this.trackpad,
+    this.modifierState,
     super.key,
   });
 
@@ -47,23 +50,39 @@ class KeyboardView extends StatefulWidget {
   /// top area in [KeyboardMode.tablet].
   final Widget? trackpad;
 
+  /// Optional shared modifier/Caps state (the Touch Bar listens to it).
+  /// When null, the view creates its own instance and disposes it.
+  final KeyboardModifierState? modifierState;
+
   @override
   State<KeyboardView> createState() => _KeyboardViewState();
 }
 
 class _KeyboardViewState extends State<KeyboardView> {
-  /// Held modifier HID usages (0xE0-0xE7 range).
-  final Set<int> _heldModifiers = <int>{};
+  /// Modifier/Caps state: the widget-provided instance, or one owned by
+  /// this State (disposed in [dispose]).
+  late final KeyboardModifierState _modifiers;
+  late final bool _ownsModifiers;
 
   static const double _phoneTrackpadWidth = 76;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsModifiers = widget.modifierState == null;
+    _modifiers = widget.modifierState ?? KeyboardModifierState();
+  }
 
   void _handleCap(KeyCap cap, {required bool down}) {
     if (cap.isModifier) {
       if (down) {
-        _heldModifiers.add(cap.hidUsage);
+        _modifiers.modifierDown(cap.hidUsage);
       } else {
-        _heldModifiers.remove(cap.hidUsage);
+        _modifiers.modifierUp(cap.hidUsage);
       }
+    }
+    if (down && cap.hidUsage == HidUsage.capsLock) {
+      _modifiers.toggleCaps();
     }
     _send(
       keycodes: (down && !cap.isModifier) ? <int>[cap.hidUsage] : const <int>[],
@@ -75,7 +94,7 @@ class _KeyboardViewState extends State<KeyboardView> {
 
   void _send({required List<int> keycodes}) {
     final Uint8List report = KeyboardReportEncoder.encode(
-      modifiers: _heldModifiers,
+      modifiers: _modifiers.heldModifiers,
       keycodes: keycodes,
     );
     unawaited(widget.transport.sendKeyboard(report));
@@ -85,7 +104,9 @@ class _KeyboardViewState extends State<KeyboardView> {
   void dispose() {
     // Safety: never leave a modifier stuck on the host.
     _send(keycodes: const <int>[]);
-    _heldModifiers.clear();
+    if (_ownsModifiers) {
+      _modifiers.dispose();
+    }
     super.dispose();
   }
 
@@ -104,7 +125,7 @@ class _KeyboardViewState extends State<KeyboardView> {
                     key: ValueKey<String>(cap.id),
                     cap: cap,
                     tokens: tokens,
-                    active: _heldModifiers.contains(cap.hidUsage),
+                    active: _modifiers.heldModifiers.contains(cap.hidUsage),
                     onPressDown: () => _handleCap(cap, down: true),
                     onPressUp: () => _handleCap(cap, down: false),
                   ),
@@ -150,7 +171,7 @@ class _KeyboardViewState extends State<KeyboardView> {
                           isLeft ? 'L:${cap.id}' : 'R:${cap.id}'),
                       cap: cap,
                       tokens: widget.tokens,
-                      active: _heldModifiers.contains(cap.hidUsage),
+                      active: _modifiers.heldModifiers.contains(cap.hidUsage),
                       onPressDown: () => _handleCap(cap, down: true),
                       onPressUp: () => _handleCap(cap, down: false),
                     ),
