@@ -19,6 +19,7 @@ dependencies:
   # `any` constraint on it is a standing supply-chain risk. Commit pubspec.lock.
   intl: 0.20.3
   material_ui: 1.14.0
+  lucide_icons_flutter: ^4.0.5
 
 dev_dependencies:
   flutter_test:

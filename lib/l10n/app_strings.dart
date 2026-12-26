@@ -54,10 +54,12 @@ class AppStrings {
     'settings.mode.auto': '自動（依螢幕寬度）',
     'theme.preset.ios': 'iOS 風格',
     'theme.preset.materialYou': 'Material You 風格',
+    'theme.preset.macOs': 'macOS 風格',
     'theme.preset.custom': '自訂',
     'theme.export': '匯出主題檔',
     'theme.import': '匯入主題檔',
     'theme.importError': '主題檔格式錯誤，請確認檔案內容。',
+    'touchbar.reconnect': '重新連接',
   };
 
   static const Map<String, String> _en = <String, String>{
@@ -109,10 +111,12 @@ class AppStrings {
     'settings.mode.auto': 'Auto (by screen width)',
     'theme.preset.ios': 'iOS style',
     'theme.preset.materialYou': 'Material You style',
+    'theme.preset.macOs': 'macOS style',
     'theme.preset.custom': 'Custom',
     'theme.export': 'Export theme file',
     'theme.import': 'Import theme file',
     'theme.importError': 'Invalid theme file. Please check its contents.',
+    'touchbar.reconnect': 'Reconnect',
   };
 
   /// Looks up [key] for this locale; falls back to English, then to the key

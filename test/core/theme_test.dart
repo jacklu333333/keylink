@@ -115,4 +115,16 @@ void main() {
       expect(custom.name, 'Custom');
     });
   });
+
+  group('macOS preset (Task 1)', () {
+    test('macOsStyle has Apple-light values and is registered', () {
+      final mac = ThemePresets.macOsStyle();
+      expect(mac.name, 'macOS');
+      expect(mac.background.toARGB32(), 0xFFF5F5F7);
+      expect(mac.keyBackground.toARGB32(), 0xFFFFFFFF);
+      expect(mac.accent.toARGB32(), 0xFF0071E3);
+      expect(mac.text.toARGB32(), 0xFF1D1D1F);
+      expect(ThemePresets.all().containsKey('macOs'), isTrue);
+    });
+  });
 }

@@ -61,10 +61,28 @@ class ThemePresets {
         pressScale: 0.93,
       );
 
+  /// macOS-style: light Apple palette — near-white canvas, white keys, blue
+  /// accent — mirrors the look of the macOS system keyboard (light appearance).
+  static ThemeTokens macOsStyle() => const ThemeTokens(
+        name: 'macOS',
+        background: Color(0xFFF5F5F7),
+        keyBackground: Color(0xFFFFFFFF),
+        keyPressed: Color(0xFFE3E3E8),
+        accent: Color(0xFF0071E3), // macOS blue
+        text: Color(0xFF1D1D1F),
+        keyRadius: 11,
+        keySpacing: 7,
+        backgroundStyle: BackgroundStyle.solid,
+        gradientEnd: Color(0xFFEBEBF0),
+        animMs: 80,
+        pressScale: 0.95,
+      );
+
   /// All presets, keyed by stable id (used by the settings UI).
   static Map<String, ThemeTokens> all() => <String, ThemeTokens>{
         'ios': iosStyle(),
         'materialYou': materialYou(),
+        'macOs': macOsStyle(),
         'custom': custom(),
       };
 }
