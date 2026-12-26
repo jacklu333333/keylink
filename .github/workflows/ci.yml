@@ -1,10 +1,9 @@
 name: CI
 
+# Automatic builds are OFF (user request 2026-12-26): trigger manually via
+# "Run workflow" (Actions tab) or `gh workflow run ci.yml --ref main`.
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   analyze-and-test:
